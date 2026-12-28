@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="sophisticatedpots"
+version="0.1.0"
+displayName="Sophisticated Pots"
+authors="Waifu-Makes"
+description="Put Sophisticated upgrades into Botany Pots."
+
+[[dependencies.sophisticatedpots]]
+modId="forge"
+mandatory=true
+versionRange="[40,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.sophisticatedpots]]
+modId="botanypots"
+mandatory=true
+versionRange="[8.1,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.sophisticatedpots]]
+modId="botanypotstiers"
+mandatory=false
+versionRange="[2.2,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.sophisticatedpots]]
+modId="sophisticatedcore"
+mandatory=false
+versionRange="[1.18.2-0.6,)"
+ordering="AFTER"
+side="BOTH"

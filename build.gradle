@@ -1,0 +1,31 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.+'
+    }
+}
+apply plugin: 'java'
+apply plugin: 'net.minecraftforge.gradle'
+
+version = '0.1.0'
+group = 'com.sophisticatedpots'
+archivesBaseName = 'sophisticatedpots-1.18.2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.18.2'
+}
+repositories {
+    flatDir { dirs 'libs' }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.18.2-40.3.12'
+    // Jars are downloaded into libs/ by ci/fetch-deps.sh
+    ['botanypots', 'botanypotstiers', 'sophisticatedcore', 'bookshelf'].each {
+        compileOnly fg.deobf("libs:${it}:1")
+    }
+}
+jar.finalizedBy 'reobfJar'

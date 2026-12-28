@@ -1,0 +1,37 @@
+package com.sophisticatedpots;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+@Mod(SophisticatedPots.ID)
+public class SophisticatedPots {
+    public static final String ID = "sophisticatedpots";
+    static final Capability<PotData> DATA = CapabilityManager.get(new CapabilityToken<>() {});
+
+    public SophisticatedPots() {
+        FMLJavaModLoadingContext.get().getModEventBus()
+                .addListener((RegisterCapabilitiesEvent e) -> e.register(PotData.class));
+        // Always attached, so stored data survives even if Core is temporarily missing.
+        MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, SophisticatedPots::attach);
+        // Without Sophisticated Core the pots behave exactly as normal.
+        if (ModList.get().isLoaded("sophisticatedcore")) {
+            MinecraftForge.EVENT_BUS.register(new PotEvents());
+        }
+    }
+
+    private static void attach(AttachCapabilitiesEvent<BlockEntity> event) {
+        BlockEntity be = event.getObject();
+        if (Pot.isPot(be)) {
+            event.addCapability(new ResourceLocation(ID, "data"), new PotData(be));
+        }
+    }
+}
