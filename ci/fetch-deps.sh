@@ -22,7 +22,7 @@ get botanypots 5fcf0cd93533c01386e493b81bdda4f860b90f02 \
   https://maven.blamejared.com/net/darkhax/botanypots/BotanyPots-Forge-1.18.2/8.1.29/BotanyPots-Forge-1.18.2-8.1.29.jar \
   "$modrinth/botany-pots/8.1.29/botany-pots-8.1.29.jar"
 get botanypotstiers a5ac343f21060221acf51ebc2ca312677f14f80a \
-  "$modrinth/botany-pots-tiers/2.2.0/botany-pots-tiers-2.2.0.jar"
+  "$modrinth/botany-pots-tiers/PYvTliQs/botany-pots-tiers-PYvTliQs.jar"
 get sophisticatedcore c312d77a9f9e204ef30168e51a7f86c734f4a32b \
   "$modrinth/sophisticated-core/1.18.2-0.6.4.604/sophisticated-core-1.18.2-0.6.4.604.jar"
 
