@@ -31,7 +31,9 @@ final class PotJeiAreas {
         registration.addGuiContainerHandler(PotSettingsScreen.class, new IGuiContainerHandler<PotSettingsScreen>() {
             @Override
             public List<Rect2i> getGuiExtraAreas(PotSettingsScreen screen) {
-                return new ArrayList<>(screen.getSettingsTabControl().getTabRectangles());
+                List<Rect2i> areas = new ArrayList<>(screen.getSettingsTabControl().getTabRectangles());
+                areas.add(screen.upgradeArea());
+                return areas;
             }
         });
     }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
-import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
 
 /** Client only: the botany pot's own window, with Sophisticated's upgrade column and tabs around it. */
 public class PotScreen extends StorageScreenBase<PotMenu> {
@@ -26,7 +26,7 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
         super(menu, inventory, fit(title));
     }
 
-    private static Component fit(Component title) {
+    static Component fit(Component title) {
         Font font = Minecraft.getInstance().font;
         String text = title.getString();
         if (font.width(text) <= TITLE_WIDTH) return title;
@@ -36,9 +36,30 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
     @Override
     protected void init() {
         super.init();
-        // The botany pot screen's recipe button, which does nothing there either.
-        addRenderableWidget(new ImageButton(leftPos + (getMenu().isHopper() ? 13 : 33), height / 2 - 49,
-                20, 18, 0, 0, 19, RECIPE_BUTTON, button -> {}));
+        addRenderableWidget(recipeButton(leftPos, height));
+    }
+
+    /** The botany pot screen's recipe button, which does nothing there either. */
+    static ImageButton recipeButton(int left, int screenHeight) {
+        return new ImageButton(left + 13, screenHeight / 2 - 49, 20, 18, 0, 0, 19, RECIPE_BUTTON, button -> {});
+    }
+
+    // Upgraded pots, basic ones too, use the hopper pot's layout: it has room for the outputs.
+    static void placeOutput(Slot slot, int index) {
+        slot.x = 80 + index % 4 * 18;
+        slot.y = 17 + index / 4 * 18;
+    }
+
+    static final int INPUT_X = 44;
+    static final int SOIL_Y = 48;
+    static final int SEED_Y = 22; // seed above soil
+
+    static void drawWindow(PoseStack pose, String namespace, int x, int y, int width, int height) {
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.setShaderTexture(0,
+                new ResourceLocation(namespace, "textures/gui/container/hopper_botany_pot_gui.png"));
+        GuiComponent.blit(pose, x, y, 0, 0, width, height, 256, 256);
     }
 
     // The next two run inside the super constructor, so they use only constants and the menu.
@@ -49,35 +70,25 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
 
     @Override
     protected void updateStorageSlotsPositions() {
-        boolean hopper = getMenu().isHopper();
-        // Where a hopper pot has its outputs; a basic pot has room a bit further right.
-        int left = hopper ? 80 : 100;
         for (int i = 0; i < getMenu().getNumberOfStorageInventorySlots(); i++) {
-            Slot slot = getMenu().getSlot(i);
-            slot.x = left + i % 4 * 18;
-            slot.y = 17 + i / 4 * 18;
+            placeOutput(getMenu().getSlot(i), i);
         }
         for (Slot slot : getMenu().upgradeSlots) {
             if (slot instanceof PotMenu.PotSlot) {
-                slot.x = hopper ? 44 : 80;
-                slot.y = slot.getContainerSlot() == 0 ? 48 : 22; // seed above soil
+                slot.x = INPUT_X;
+                slot.y = slot.getContainerSlot() == 0 ? SOIL_Y : SEED_Y;
             }
         }
     }
 
     @Override
     public void drawInventoryBg(PoseStack pose, int x, int y, ResourceLocation ignored) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.setShaderTexture(0, new ResourceLocation(getMenu().textureNamespace(),
-                "textures/gui/container/" + (getMenu().isHopper() ? "hopper_" : "") + "botany_pot_gui.png"));
-        blit(pose, x, y, 0, 0, imageWidth, imageHeight);
+        drawWindow(pose, getMenu().textureNamespace(), x, y, imageWidth, imageHeight);
     }
 
     @Override
     protected void drawSlotBg(PoseStack pose, int x, int y) {
-        // The hopper texture already has its output slots.
-        if (!getMenu().isHopper()) GuiHelper.renderSlotsBackground(pose, x + 99, y + 16, 4, 3);
+        // The window texture already has its slots.
     }
 
     @Override

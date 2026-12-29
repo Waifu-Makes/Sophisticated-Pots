@@ -7,6 +7,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.network.NetworkHooks;
@@ -20,11 +21,17 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
 
     private final BlockPos pos;
     private final PotData data;
+    private final int upgradeSlots;
+    /** Client only: what the window shows besides the output slots. */
+    private String textureNamespace = "";
+    private ItemStack soil = ItemStack.EMPTY;
+    private ItemStack seed = ItemStack.EMPTY;
 
     private PotSettingsMenu(int id, Player player, BlockPos pos, PotData data, int upgradeSlots) {
         super(TYPE.get(), id, player, PotStorage.of(data, upgradeSlots));
         this.pos = pos;
         this.data = data;
+        this.upgradeSlots = upgradeSlots;
     }
 
     /** Makes sure the menu type above is registered in time. */
@@ -39,6 +46,9 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
             buffer.writeVarInt(pot.upgradeSlots());
             buffer.writeNbt(data.contents);
             buffer.writeNbt(data.settings);
+            buffer.writeUtf(pot.namespace());
+            buffer.writeItem(pot.container().getItem(0));
+            buffer.writeItem(pot.container().getItem(1));
         });
     }
 
@@ -48,7 +58,27 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         PotData copy = new PotData(null);
         copy.contents = buffer.readAnySizeNbt();
         copy.settings = buffer.readAnySizeNbt();
-        return new PotSettingsMenu(id, inventory.player, pos, copy, upgradeSlots);
+        PotSettingsMenu menu = new PotSettingsMenu(id, inventory.player, pos, copy, upgradeSlots);
+        menu.textureNamespace = buffer.readUtf();
+        menu.soil = buffer.readItem();
+        menu.seed = buffer.readItem();
+        return menu;
+    }
+
+    String textureNamespace() {
+        return textureNamespace;
+    }
+
+    ItemStack soil() {
+        return soil;
+    }
+
+    ItemStack seed() {
+        return seed;
+    }
+
+    int upgradeSlotCount() {
+        return upgradeSlots;
     }
 
     @Override

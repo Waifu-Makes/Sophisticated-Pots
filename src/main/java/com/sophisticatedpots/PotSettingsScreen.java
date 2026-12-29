@@ -1,11 +1,16 @@
 package com.sophisticatedpots;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.SettingsScreen;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.Tab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ImageButton;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ItemButton;
@@ -33,12 +38,71 @@ import java.util.List;
 /** Client only: the same settings page a barrel has, with the pot as the storage. */
 public class PotSettingsScreen extends SettingsScreen {
     PotSettingsScreen(SettingsContainerMenu<?> menu, Inventory inventory, Component title) {
-        super(menu, inventory, new TranslatableComponent(StorageTranslationHelper.INSTANCE.translGui("settings.title")));
+        super(menu, inventory, PotScreen.fit(title));
+    }
+
+    private PotSettingsMenu pot() {
+        return (PotSettingsMenu) menu;
+    }
+
+    @Override
+    protected void init() {
+        int labelX = inventoryLabelX;
+        super.init();
+        inventoryLabelX = labelX;
+        addRenderableWidget(PotScreen.recipeButton(leftPos, height));
+    }
+
+    // The next two run inside the super constructor, so they use only constants and the menu.
+    @Override
+    protected int getStorageInventoryHeight(int rows) {
+        return 166 - HEIGHT_WITHOUT_STORAGE_SLOTS;
+    }
+
+    @Override
+    protected void updateStorageSlotsPositions() {
+        for (int i = 0; i < getMenu().getNumberOfStorageInventorySlots(); i++) {
+            PotScreen.placeOutput(getMenu().getSlot(i), i);
+        }
     }
 
     @Override
     protected StorageSettingsTabControlBase initializeTabControl() {
+        // Right after this, the save/load/export buttons are placed next to the inventory label.
+        // They are a creative feature here, so in survival they go far off screen.
+        if (minecraft.player != null && !minecraft.player.isCreative()) inventoryLabelX = -10000;
         return new Tabs(this, new Position(leftPos + imageWidth, topPos + 4));
+    }
+
+    /** The same picture as the pot window, without any counts. */
+    @Override
+    protected void renderBg(PoseStack pose, float partialTicks, int mouseX, int mouseY) {
+        PotScreen.drawWindow(pose, pot().textureNamespace(), leftPos, topPos, imageWidth, imageHeight);
+        drawUpgrades(pose);
+        itemRenderer.renderAndDecorateItem(pot().soil(), leftPos + PotScreen.INPUT_X, topPos + PotScreen.SOIL_Y);
+        itemRenderer.renderAndDecorateItem(pot().seed(), leftPos + PotScreen.INPUT_X, topPos + PotScreen.SEED_Y);
+    }
+
+    private void drawUpgrades(PoseStack pose) {
+        int slots = pot().upgradeSlotCount();
+        int x = leftPos - StorageScreenBase.UPGRADE_INVENTORY_OFFSET;
+        int height = 6 + slots * 16;
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.setShaderTexture(0, GuiHelper.GUI_CONTROLS);
+        blit(pose, x, topPos, 0, 0, 26, 4);
+        blit(pose, x, topPos + 4, 0, 4, 25, height - 4);
+        blit(pose, x, topPos + height, 0, 198, 25, 6);
+        for (int i = 0; i < slots; i++) {
+            ItemStack upgrade = pot().getStorageWrapper().getUpgradeHandler().getStackInSlot(i);
+            itemRenderer.renderAndDecorateItem(upgrade, leftPos - 14, topPos + 6 + i * 16);
+        }
+    }
+
+    /** The upgrade column, so JEI keeps clear of it. */
+    Rect2i upgradeArea() {
+        return new Rect2i(leftPos - StorageScreenBase.UPGRADE_INVENTORY_OFFSET, topPos, 26,
+                12 + pot().upgradeSlotCount() * 16);
     }
 
     @Override
