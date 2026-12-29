@@ -26,6 +26,7 @@ public class SophisticatedPots {
         // Without Sophisticated Core and Storage the pots behave exactly as normal.
         if (ModList.get().isLoaded("sophisticatedcore") && ModList.get().isLoaded("sophisticatedstorage")) {
             Net.register();
+            PotSettingsMenu.init();
             PotMenu.MENUS.register(FMLJavaModLoadingContext.get().getModEventBus());
             MinecraftForge.EVENT_BUS.register(new PotEvents());
             if (FMLEnvironment.dist.isClient()) {

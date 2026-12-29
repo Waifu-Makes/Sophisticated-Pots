@@ -1,0 +1,74 @@
+package com.sophisticatedpots;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.registries.RegistryObject;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
+
+/** The gear tab's page: Sophisticated's slot settings for the pot's output slots. */
+public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
+    static final RegistryObject<MenuType<PotSettingsMenu>> TYPE = PotMenu.MENUS.register("pot_settings",
+            () -> IForgeMenuType.create(PotSettingsMenu::fromBuffer));
+
+    private final BlockPos pos;
+    private final PotData data;
+
+    private PotSettingsMenu(int id, Player player, BlockPos pos, PotData data, int upgradeSlots) {
+        super(TYPE.get(), id, player, PotStorage.of(data, upgradeSlots));
+        this.pos = pos;
+        this.data = data;
+    }
+
+    /** Makes sure the menu type above is registered in time. */
+    static void init() {}
+
+    static void open(ServerPlayer player, BlockEntity be, Pot pot, PotData data) {
+        NetworkHooks.openGui(player, new SimpleMenuProvider((id, inventory, p) -> {
+            data.viewers++;
+            return new PotSettingsMenu(id, p, be.getBlockPos(), data, pot.upgradeSlots());
+        }, be.getBlockState().getBlock().getName()), buffer -> {
+            buffer.writeBlockPos(be.getBlockPos());
+            buffer.writeVarInt(pot.upgradeSlots());
+            buffer.writeNbt(data.contents);
+            buffer.writeNbt(data.settings);
+        });
+    }
+
+    private static PotSettingsMenu fromBuffer(int id, Inventory inventory, FriendlyByteBuf buffer) {
+        BlockPos pos = buffer.readBlockPos();
+        int upgradeSlots = buffer.readVarInt();
+        PotData copy = new PotData(null);
+        copy.contents = buffer.readAnySizeNbt();
+        copy.settings = buffer.readAnySizeNbt();
+        return new PotSettingsMenu(id, inventory.player, pos, copy, upgradeSlots);
+    }
+
+    @Override
+    public BlockPos getBlockPosition() {
+        return pos;
+    }
+
+    @Override
+    public void detectSettingsChangeAndReload() {}
+
+    @Override
+    public boolean stillValid(Player player) {
+        BlockEntity be = player.level.getBlockEntity(pos);
+        return be != null && !be.isRemoved() && Pot.isPot(be)
+                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (!player.level.isClientSide) data.viewers--;
+    }
+}

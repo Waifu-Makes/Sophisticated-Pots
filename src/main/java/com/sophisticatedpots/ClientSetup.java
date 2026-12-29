@@ -12,6 +12,9 @@ final class ClientSetup {
     static void register(IEventBus modBus) {
         MinecraftForge.EVENT_BUS.register(new PotPanel());
         modBus.addListener((FMLClientSetupEvent event) ->
-                event.enqueueWork(() -> MenuScreens.register(PotMenu.TYPE.get(), PotScreen::new)));
+                event.enqueueWork(() -> {
+                    MenuScreens.register(PotMenu.TYPE.get(), PotScreen::new);
+                    MenuScreens.register(PotSettingsMenu.TYPE.get(), PotSettingsScreen::new);
+                }));
     }
 }

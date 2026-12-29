@@ -28,5 +28,11 @@ final class PotJeiAreas {
                 return areas;
             }
         });
+        registration.addGuiContainerHandler(PotSettingsScreen.class, new IGuiContainerHandler<PotSettingsScreen>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(PotSettingsScreen screen) {
+                return new ArrayList<>(screen.getSettingsTabControl().getTabRectangles());
+            }
+        });
     }
 }

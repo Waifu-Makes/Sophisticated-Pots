@@ -19,4 +19,5 @@ Stack, filter, void, compacting, smelting, smoking and blasting (basic, advanced
 versions), from Sophisticated Storage only. They work as they do in a barrel. Cooking upgrades take
 their fuel in their own tab.
 
-The gear tab (per-slot settings) is not supported yet.
+The gear tab opens the same settings page as a barrel: storage settings, no-sort slots, slot memory
+and item display (a pot shows no item on top, so that last one has no visible effect).

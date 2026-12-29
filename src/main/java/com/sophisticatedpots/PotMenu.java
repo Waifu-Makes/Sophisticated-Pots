@@ -149,9 +149,12 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
     @Override
     public void openSettings() {
         if (isClientSide()) {
-            player.displayClientMessage(new net.minecraft.network.chat.TextComponent(
-                    "Pot slot settings aren't supported yet"), true);
+            sendToServer(tag -> tag.putString("action", "openSettings"));
+            return;
         }
+        BlockEntity be = player.level.getBlockEntity(pos);
+        Pot pot = be == null ? null : Pot.of(be);
+        if (pot != null) PotSettingsMenu.open((ServerPlayer) player, be, pot, data);
     }
 
     @Override

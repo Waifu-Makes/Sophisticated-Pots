@@ -13,6 +13,8 @@ final class ScreenActions {
     static final int UPGRADE = 0;
     /** Shift-click on an inventory slot. */
     static final int INSTALL = 1;
+    /** The arrow on the settings page. */
+    static final int BACK = 2;
 
     private ScreenActions() {}
 
@@ -25,6 +27,10 @@ final class ScreenActions {
     static void click(ServerPlayer player, Net.Click click) {
         AbstractContainerMenu menu = player.containerMenu;
         if (player.isSpectator() || menu.containerId != click.menu() || !menu.stillValid(player)) return;
+        if (click.area() == BACK) {
+            if (menu instanceof PotSettingsMenu settings) back(player, settings);
+            return;
+        }
         BlockEntity be = Menus.pot(menu);
         Pot pot = be == null ? null : Pot.of(be);
         if (pot == null) return;
@@ -47,5 +53,12 @@ final class ScreenActions {
             slot.setChanged();
         }
         menu.broadcastChanges();
+    }
+
+    private static void back(ServerPlayer player, PotSettingsMenu settings) {
+        BlockEntity be = player.level.getBlockEntity(settings.getBlockPosition());
+        Pot pot = be == null ? null : Pot.of(be);
+        if (pot == null) return;
+        be.getCapability(SophisticatedPots.DATA).ifPresent(data -> PotMenu.open(player, be, pot, data));
     }
 }
