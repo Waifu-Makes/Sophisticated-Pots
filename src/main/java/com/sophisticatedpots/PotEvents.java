@@ -65,7 +65,9 @@ public class PotEvents {
             PotStorage storage = PotStorage.of(data, pot.upgradeSlots());
             if (data.hasUpgrades()) {
                 if (storage.hasRoom() && pot.ready()) {
-                    harvest(level, pot, storage);
+                    harvest(pot, data, storage);
+                } else if (!pot.ready()) {
+                    data.waiting = null;
                 }
                 BlockPos pos = be.getBlockPos();
                 storage.getUpgradeHandler().getWrappersThatImplement(ITickableUpgrade.class)
@@ -116,13 +118,24 @@ public class PotEvents {
         }
     }
 
-    private void harvest(Level level, Pot pot, PotStorage storage) {
-        for (ItemStack drop : pot.drops(random)) {
+    private void harvest(Pot pot, PotData data, PotStorage storage) {
+        List<ItemStack> drops = data.waiting != null ? data.waiting : pot.drops(random);
+        boolean any = false;
+        boolean stored = false;
+        for (ItemStack drop : drops) {
+            if (drop.isEmpty()) continue;
+            any = true;
             // Filter, void, stack and compacting upgrades act inside the insertion.
-            if (!drop.isEmpty()) {
-                ItemHandlerHelper.insertItemStacked(storage.getInventoryForInputOutput(), drop.copy(), false);
-            }
+            ItemStack rest = ItemHandlerHelper.insertItemStacked(
+                    storage.getInventoryForInputOutput(), drop.copy(), false);
+            stored |= rest.getCount() < drop.getCount();
         }
+        // Memorised slots can refuse the whole harvest: leave the crop grown until something fits.
+        if (any && !stored) {
+            data.waiting = drops;
+            return;
+        }
+        data.waiting = null;
         pot.resetGrowth();
     }
 

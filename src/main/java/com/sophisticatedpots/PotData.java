@@ -27,6 +27,8 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
     CompoundTag legacy;
     /** The live PotStorage, created on demand. */
     Object storage;
+    /** A harvest that found no slot willing to take it; kept so it is not rolled again. */
+    java.util.List<net.minecraft.world.item.ItemStack> waiting;
     int viewers;
 
     PotData(BlockEntity owner) {
