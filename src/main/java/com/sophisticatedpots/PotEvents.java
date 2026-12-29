@@ -38,7 +38,11 @@ public class PotEvents {
         Level level = event.world;
         for (Map.Entry<BlockEntity, PotData> active : new ArrayList<>(PotData.ACTIVE.entrySet())) {
             BlockEntity be = active.getKey();
-            if (be.getLevel() != level) continue;
+            if (be.getLevel() != level) {
+                // Client copies of a pot also load this data; the server never needs them.
+                if (be.getLevel() != null && be.getLevel().isClientSide) PotData.ACTIVE.remove(be);
+                continue;
+            }
             // Held directly: a removed pot no longer hands out its capabilities.
             PotData data = active.getValue();
             if (be.isRemoved()) {
