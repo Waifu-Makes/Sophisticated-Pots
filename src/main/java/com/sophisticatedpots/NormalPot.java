@@ -36,6 +36,6 @@ record NormalPot(BlockEntityBotanyPot pot) implements Pot {
 
     @Override
     public int upgradeSlots() {
-        return 2;
+        return 1; // like a wooden barrel
     }
 }

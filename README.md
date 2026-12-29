@@ -6,8 +6,8 @@ Requires Botany Pots. The pot features need Sophisticated Core, plus Sophisticat
 Backpacks for the upgrade items. Without Core, pots behave as normal.
 
 ## Use
-- Right-click a pot with an upgrade to install it. Slots: normal/hopper 2, Elite 3, Ultra 4, Creative 5.
-- Upgrade slots run down the left side of the pot screen. Shift-click an upgrade in your inventory
+- Right-click a pot with an upgrade to install it. 
+- Upgrade slots run down the left side of the pot screen: basic and hopper 1, Elite 3, Ultra 4, Creative 5. Shift-click an upgrade in your inventory
   to install it, or click a slot with one in hand. Shift-click an installed upgrade to take it back.
 - A hopper pot's own 12 output slots hold more with stack upgrades (x2, x4, ...), and it pushes into
   the block below.

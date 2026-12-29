@@ -52,8 +52,12 @@ public class PotPanel {
         return screen.getGuiTop() + 4;
     }
 
+    private static int upgradeSlots() {
+        return Math.max(Net.state.getInt("slots"), Net.state.getList("upgrades", Tag.TAG_COMPOUND).size());
+    }
+
     private static int columnHeight() {
-        return 8 + Net.state.getInt("slots") * 18 + (Net.state.getBoolean("smelts") ? 22 : 0);
+        return 8 + upgradeSlots() * 18 + (Net.state.getBoolean("smelts") ? 22 : 0);
     }
 
     private static boolean inColumn(AbstractContainerScreen<?> screen, double mx, double my) {
@@ -69,7 +73,7 @@ public class PotPanel {
         int x = columnLeft(screen) + 4;
         int y = columnTop(screen) + 4;
         ListTag upgrades = state.getList("upgrades", Tag.TAG_COMPOUND);
-        int upgradeSlots = state.getInt("slots");
+        int upgradeSlots = upgradeSlots();
         for (int i = 0; i < upgradeSlots; i++) {
             ItemStack stack = i < upgrades.size() ? ItemStack.of(upgrades.getCompound(i)) : ItemStack.EMPTY;
             result.add(new Cell(ScreenActions.UPGRADE, i, x, y + i * 18, stack, 1, 0));
@@ -98,6 +102,30 @@ public class PotPanel {
         return amount < 1_000_000 ? amount / 1000 + "k" : amount / 1_000_000 + "M";
     }
 
+    /** A tab growing out of the window's left edge, shaped like the one on Sophisticated storages. */
+    private static void drawTab(PoseStack pose, int left, int top, int right, int bottom) {
+        // Outline with clipped corners, then the face running into the window.
+        GuiComponent.fill(pose, left + 2, top, right - 3, bottom, 0xFF000000);
+        GuiComponent.fill(pose, left, top + 2, left + 2, bottom - 2, 0xFF000000);
+        GuiComponent.fill(pose, left + 1, top + 1, left + 2, bottom - 1, 0xFF000000);
+        GuiComponent.fill(pose, left + 1, top + 2, right, bottom - 2, 0xFFC6C6C6);
+        GuiComponent.fill(pose, left + 2, top + 1, right - 3, bottom - 1, 0xFFC6C6C6);
+        GuiComponent.fill(pose, left + 2, top + 1, right - 1, top + 3, 0xFFFFFFFF);
+        GuiComponent.fill(pose, left + 1, top + 2, left + 3, bottom - 3, 0xFFFFFFFF);
+        GuiComponent.fill(pose, left + 3, bottom - 3, right - 3, bottom - 1, 0xFF555555);
+    }
+
+    /** Dashed square marking an empty upgrade slot. */
+    private static void drawDashes(PoseStack pose, int x, int y) {
+        for (int i = 0; i < 14; i += 4) {
+            int end = Math.min(i + 2, 14);
+            GuiComponent.fill(pose, x + i, y, x + end, y + 1, 0xFF373737);
+            GuiComponent.fill(pose, x + i, y + 13, x + end, y + 14, 0xFF373737);
+            GuiComponent.fill(pose, x, y + i, x + 1, y + end, 0xFF373737);
+            GuiComponent.fill(pose, x + 13, y + i, x + 14, y + end, 0xFF373737);
+        }
+    }
+
     @SubscribeEvent
     public void draw(ContainerScreenEvent.DrawBackground event) {
         AbstractContainerScreen<?> screen = event.getContainerScreen();
@@ -106,11 +134,7 @@ public class PotPanel {
         PoseStack pose = event.getPoseStack();
         int x = columnLeft(screen);
         int y = columnTop(screen);
-        // Side tab: black outline and light face, open towards the pot window.
-        GuiComponent.fill(pose, x, y, x + COLUMN_WIDTH - 1, y + columnHeight(), 0xFF000000);
-        GuiComponent.fill(pose, x + 1, y + 1, x + COLUMN_WIDTH, y + columnHeight() - 1, 0xFFC6C6C6);
-        GuiComponent.fill(pose, x + 1, y + 1, x + COLUMN_WIDTH, y + 3, 0xFFFFFFFF);
-        GuiComponent.fill(pose, x + 1, y + 1, x + 3, y + columnHeight() - 1, 0xFFFFFFFF);
+        drawTab(pose, x, y, screen.getGuiLeft() + 3, y + columnHeight());
         List<Cell> cells = cells(screen);
         for (Cell cell : cells) {
             GuiComponent.fill(pose, cell.x(), cell.y(), cell.x() + 17, cell.y() + 17, 0xFF373737);
@@ -118,6 +142,9 @@ public class PotPanel {
             boolean hover = cell.contains(event.getMouseX(), event.getMouseY());
             GuiComponent.fill(pose, cell.x() + 1, cell.y() + 1, cell.x() + 17, cell.y() + 17,
                     hover ? 0xFFC5C5C5 : 0xFF8B8B8B);
+            if (cell.area() == ScreenActions.UPGRADE && cell.stack().isEmpty()) {
+                drawDashes(pose, cell.x() + 2, cell.y() + 2);
+            }
         }
         for (Cell cell : cells) {
             if (cell.stack().isEmpty()) continue;
