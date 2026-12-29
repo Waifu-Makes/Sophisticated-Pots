@@ -21,7 +21,6 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
 
     private final BlockPos pos;
     private final PotData data;
-    private final int upgradeSlots;
     /** Client only: what the window shows besides the output slots. */
     private String textureNamespace = "";
     private ItemStack soil = ItemStack.EMPTY;
@@ -31,7 +30,6 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         super(TYPE.get(), id, player, PotStorage.of(data, upgradeSlots));
         this.pos = pos;
         this.data = data;
-        this.upgradeSlots = upgradeSlots;
     }
 
     /** Makes sure the menu type above is registered in time. */
@@ -75,10 +73,6 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
 
     ItemStack seed() {
         return seed;
-    }
-
-    int upgradeSlotCount() {
-        return upgradeSlots;
     }
 
     @Override

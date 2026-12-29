@@ -1,16 +1,12 @@
 package com.sophisticatedpots;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.SettingsScreen;
-import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.Tab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ImageButton;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ItemButton;
@@ -78,31 +74,8 @@ public class PotSettingsScreen extends SettingsScreen {
     @Override
     protected void renderBg(PoseStack pose, float partialTicks, int mouseX, int mouseY) {
         PotScreen.drawWindow(pose, pot().textureNamespace(), leftPos, topPos, imageWidth, imageHeight);
-        drawUpgrades(pose);
         itemRenderer.renderAndDecorateItem(pot().soil(), leftPos + PotScreen.INPUT_X, topPos + PotScreen.SOIL_Y);
         itemRenderer.renderAndDecorateItem(pot().seed(), leftPos + PotScreen.INPUT_X, topPos + PotScreen.SEED_Y);
-    }
-
-    private void drawUpgrades(PoseStack pose) {
-        int slots = pot().upgradeSlotCount();
-        int x = leftPos - StorageScreenBase.UPGRADE_INVENTORY_OFFSET;
-        int height = 6 + slots * 16;
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.setShaderTexture(0, GuiHelper.GUI_CONTROLS);
-        blit(pose, x, topPos, 0, 0, 26, 4);
-        blit(pose, x, topPos + 4, 0, 4, 25, height - 4);
-        blit(pose, x, topPos + height, 0, 198, 25, 6);
-        for (int i = 0; i < slots; i++) {
-            ItemStack upgrade = pot().getStorageWrapper().getUpgradeHandler().getStackInSlot(i);
-            itemRenderer.renderAndDecorateItem(upgrade, leftPos - 14, topPos + 6 + i * 16);
-        }
-    }
-
-    /** The upgrade column, so JEI keeps clear of it. */
-    Rect2i upgradeArea() {
-        return new Rect2i(leftPos - StorageScreenBase.UPGRADE_INVENTORY_OFFSET, topPos, 26,
-                12 + pot().upgradeSlotCount() * 16);
     }
 
     @Override
