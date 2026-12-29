@@ -11,6 +11,7 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 @Mod(SophisticatedPots.ID)
 public class SophisticatedPots {
@@ -24,7 +25,11 @@ public class SophisticatedPots {
         MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, SophisticatedPots::attach);
         // Without Sophisticated Core the pots behave exactly as normal.
         if (ModList.get().isLoaded("sophisticatedcore")) {
+            Net.register();
             MinecraftForge.EVENT_BUS.register(new PotEvents());
+            if (FMLEnvironment.dist.isClient()) {
+                MinecraftForge.EVENT_BUS.register(new PotPanel());
+            }
         }
     }
 

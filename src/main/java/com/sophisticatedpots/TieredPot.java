@@ -17,6 +17,11 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public boolean isHopper() {
+        return pot.isHopper();
+    }
+
+    @Override
     public boolean ready() {
         return pot.isCropHarvestable() && pot.getCrop() != null;
     }

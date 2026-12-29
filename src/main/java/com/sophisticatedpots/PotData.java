@@ -55,8 +55,8 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
         owner.setChanged();
     }
 
-    /** Adds as much as fits, using at most maxSlots slots for this item. */
-    void insert(ItemStack stack, int limit, int maxSlots) {
+    /** Adds as much as fits, using at most maxSlots slots for this item; returns what did not fit. */
+    int insert(ItemStack stack, int limit, int maxSlots) {
         int left = stack.getCount();
         int used = 0;
         for (Entry entry : stored) {
@@ -73,6 +73,7 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
             left -= moved;
             used++;
         }
+        return left;
     }
 
     @Nonnull

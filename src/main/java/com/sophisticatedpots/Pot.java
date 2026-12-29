@@ -11,6 +11,7 @@ import java.util.Random;
 /** Common view of a normal or tiered botany pot. */
 interface Pot {
     boolean ready();
+    boolean isHopper();
     List<ItemStack> drops(Random random);
     void resetGrowth();
     Container container();

@@ -2,6 +2,7 @@ package com.sophisticatedpots;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.TextComponent;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +23,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.UUID;
 import java.util.Map;
 import java.util.Random;
 
@@ -30,6 +33,7 @@ public class PotEvents {
     private static final int OUTPUT_END = 14;
     private static final int SMELT_TICKS = 200;
     private final Random random = new Random();
+    private final Map<UUID, Net.State> shown = new HashMap<>();
 
     // Runs after block entities, so a freshly grown crop is collected before the pot's own harvest.
     @SubscribeEvent
@@ -59,8 +63,12 @@ public class PotEvents {
             if (!data.upgrades.isEmpty() && data.stored.size() < PotData.SLOTS && pot.ready()) {
                 harvest(level, pot, data);
             }
-            if (!data.stored.isEmpty() && level.getGameTime() % 10 == 0) {
-                feedOutputs(pot.container(), data);
+            if (level.getGameTime() % 10 == 0) {
+                if (pot.isHopper()) {
+                    if (!data.stored.isEmpty()) feedOutputs(pot.container(), data);
+                } else if (!data.upgrades.isEmpty()) {
+                    collectOutputs(pot.container(), data);
+                }
             }
         }
     }
@@ -150,6 +158,44 @@ public class PotEvents {
         }
     }
 
+    /** Normal pots have no output slots on screen, so anything in them belongs in the storage. */
+    private void collectOutputs(Container container, PotData data) {
+        boolean moved = false;
+        for (int slot = FIRST_OUTPUT; slot < OUTPUT_END; slot++) {
+            ItemStack current = container.getItem(slot);
+            if (current.isEmpty()) continue;
+            int left = data.insert(current, Upgrades.limit(data.upgrades, current), PotData.SLOTS);
+            if (left == current.getCount()) continue;
+            ItemStack rest = current.copy();
+            rest.setCount(left);
+            container.setItem(slot, rest);
+            moved = true;
+        }
+        if (moved) {
+            container.setChanged();
+            data.changed();
+        }
+    }
+
+    // Keeps the screen's panel up to date while a pot is open.
+    @SubscribeEvent
+    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (!Menus.isPotMenu(player.containerMenu)) {
+            shown.remove(player.getUUID());
+            return;
+        }
+        BlockEntity be = Menus.pot(player.containerMenu);
+        Pot pot = be == null ? null : Pot.of(be);
+        if (pot == null) return;
+        PotData data = be.getCapability(SophisticatedPots.DATA).orElse(null);
+        if (data == null) return;
+        Net.State state = new Net.State(player.containerMenu.containerId, ScreenActions.snapshot(pot, data));
+        if (!state.equals(shown.put(player.getUUID(), state))) {
+            Net.send(player, state);
+        }
+    }
+
     @SubscribeEvent
     public void onUse(PlayerInteractEvent.RightClickBlock event) {
         if (event.getWorld().isClientSide) return;
@@ -213,7 +259,7 @@ public class PotEvents {
         data.changed();
     }
 
-    private static boolean isFuel(ItemStack stack) {
+    static boolean isFuel(ItemStack stack) {
         return stack.is(ItemTags.COALS) || stack.is(Items.COAL_BLOCK) || stack.is(Items.BLAZE_ROD)
                 || stack.is(Items.LAVA_BUCKET) || stack.is(Items.DRIED_KELP_BLOCK);
     }
@@ -225,5 +271,6 @@ public class PotEvents {
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         PotData.ACTIVE.clear();
+        shown.clear();
     }
 }

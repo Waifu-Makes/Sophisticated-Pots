@@ -32,7 +32,11 @@ final class Upgrades {
 
     /** Stack upgrades multiply each other, as in Sophisticated storages. */
     static int limit(List<ItemStack> upgrades, ItemStack stack) {
-        double limit = stack.getMaxStackSize();
+        return limit(upgrades, stack.getMaxStackSize());
+    }
+
+    static int limit(List<ItemStack> upgrades, int base) {
+        double limit = base;
         if (limit > 1) {
             for (ItemStack upgrade : upgrades) {
                 if (upgrade.getItem() instanceof StackUpgradeItem item) limit *= multiplier(item);
