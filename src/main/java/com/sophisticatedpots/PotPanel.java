@@ -1,6 +1,9 @@
 package com.sophisticatedpots;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,7 +25,7 @@ public class PotPanel {
     private static final int WIDTH = COLUMNS * 18 + 8;
     private static final int STORED_ROWS = 3;
 
-    private record Slot(int area, int index, int x, int y, ItemStack stack, int amount) {
+    private record Slot(int area, int index, int x, int y, ItemStack stack, int amount, int max) {
         boolean contains(double mx, double my) {
             return mx >= x && mx < x + 18 && my >= y && my < y + 18;
         }
@@ -50,17 +53,18 @@ public class PotPanel {
         ListTag upgrades = state.getList("upgrades", Tag.TAG_COMPOUND);
         for (int i = 0; i < state.getInt("slots"); i++) {
             ItemStack stack = i < upgrades.size() ? ItemStack.of(upgrades.getCompound(i)) : ItemStack.EMPTY;
-            result.add(new Slot(ScreenActions.UPGRADE, i, x + i * 18, y + 15, stack, 1));
+            result.add(new Slot(ScreenActions.UPGRADE, i, x + i * 18, y + 15, stack, 1, 0));
         }
         ListTag stored = state.getList("stored", Tag.TAG_COMPOUND);
         for (int i = 0; i < PotData.SLOTS; i++) {
             ItemStack stack = i < stored.size() ? ItemStack.of(stored.getCompound(i)) : ItemStack.EMPTY;
             int amount = i < stored.size() ? stored.getCompound(i).getInt("amount") : 0;
-            result.add(new Slot(ScreenActions.STORED, i, x + i % COLUMNS * 18, y + 58 + i / COLUMNS * 18, stack, amount));
+            result.add(new Slot(ScreenActions.STORED, i, x + i % COLUMNS * 18, y + 58 + i / COLUMNS * 18, stack, amount,
+                    i < stored.size() ? stored.getCompound(i).getInt("max") : 0));
         }
         if (state.getBoolean("smelts")) {
             ItemStack fuel = ItemStack.of(state.getCompound("fuel"));
-            result.add(new Slot(ScreenActions.FUEL, 0, x + 36, y + 58 + STORED_ROWS * 18 + 3, fuel, fuel.getCount()));
+            result.add(new Slot(ScreenActions.FUEL, 0, x + 36, y + 58 + STORED_ROWS * 18 + 3, fuel, fuel.getCount(), 0));
         }
         return result;
     }
@@ -108,8 +112,14 @@ public class PotPanel {
         if (!screen.getMenu().getCarried().isEmpty()) return;
         for (Slot slot : slots(screen)) {
             if (!slot.stack().isEmpty() && slot.contains(event.getMouseX(), event.getMouseY())) {
-                screen.renderComponentTooltip(event.getPoseStack(), screen.getTooltipFromItem(slot.stack()),
-                        event.getMouseX(), event.getMouseY());
+                List<Component> lines = new ArrayList<>(screen.getTooltipFromItem(slot.stack()));
+                if (slot.area() == ScreenActions.STORED) {
+                    lines.add(new TextComponent("Count: ")
+                            .append(new TextComponent(Integer.toString(slot.amount())).withStyle(ChatFormatting.DARK_AQUA))
+                            .append(" / ")
+                            .append(new TextComponent(Integer.toString(slot.max())).withStyle(ChatFormatting.DARK_AQUA)));
+                }
+                screen.renderComponentTooltip(event.getPoseStack(), lines, event.getMouseX(), event.getMouseY());
                 return;
             }
         }

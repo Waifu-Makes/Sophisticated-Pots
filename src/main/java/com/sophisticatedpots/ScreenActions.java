@@ -32,6 +32,7 @@ final class ScreenActions {
         for (PotData.Entry entry : data.stored) {
             CompoundTag item = entry.type.save(new CompoundTag());
             item.putInt("amount", entry.count);
+            item.putInt("max", Upgrades.limit(data.upgrades, entry.type));
             stored.add(item);
         }
         tag.put("stored", stored);
