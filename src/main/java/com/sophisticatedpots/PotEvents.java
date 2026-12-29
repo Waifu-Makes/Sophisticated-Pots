@@ -1,6 +1,7 @@
 package com.sophisticatedpots;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -20,6 +21,8 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 
 import java.util.ArrayList;
@@ -60,17 +63,46 @@ public class PotEvents {
             }
             Pot pot = Pot.of(be);
             if (pot == null) continue;
-            if (!data.upgrades.isEmpty() && data.stored.size() < PotData.SLOTS && pot.ready()) {
+            if (!data.upgrades.isEmpty() && data.hasRoom() && pot.ready()) {
                 harvest(level, pot, data);
             }
-            if (level.getGameTime() % 10 == 0) {
-                if (pot.isHopper()) {
-                    if (!data.stored.isEmpty()) feedOutputs(pot.container(), data);
-                } else if (!data.upgrades.isEmpty()) {
-                    collectOutputs(pot.container(), data);
+            if (!data.upgrades.isEmpty()) {
+                // The upgraded storage replaces the pot's own output slots, so empty those into it.
+                collectOutputs(pot.container(), data);
+                if (pot.isHopper() && level.getGameTime() % 20 == 0) {
+                    exportBelow(level, be.getBlockPos(), data);
                 }
+            } else if (pot.isHopper() && !data.stored.isEmpty()) {
+                // Last upgrade removed: hand the items back to the pot's own slots.
+                feedOutputs(pot.container(), data);
             }
         }
+    }
+
+    /** Hopper pots push up to twelve stacks a second into the inventory below. */
+    private void exportBelow(Level level, BlockPos pos, PotData data) {
+        BlockEntity below = level.getBlockEntity(pos.below());
+        if (below == null) return;
+        IItemHandler target = below.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, Direction.UP)
+                .orElse(null);
+        if (target == null) return;
+        boolean moved = false;
+        int index = 0;
+        for (int stacks = 0; stacks < PotData.SLOTS && index < data.stored.size(); stacks++) {
+            PotData.Entry entry = data.stored.get(index);
+            ItemStack stack = entry.type.copy();
+            stack.setCount(Math.min(entry.count, stack.getMaxStackSize()));
+            int inserted = stack.getCount()
+                    - ItemHandlerHelper.insertItemStacked(target, stack.copy(), false).getCount();
+            if (inserted == 0) {
+                index++;
+                continue;
+            }
+            entry.count -= inserted;
+            if (entry.count <= 0) data.stored.remove(index);
+            moved = true;
+        }
+        if (moved) data.changed();
     }
 
     private void spill(Level level, BlockPos pos, PotData data) {
@@ -158,7 +190,7 @@ public class PotEvents {
         }
     }
 
-    /** Normal pots have no output slots on screen, so anything in them belongs in the storage. */
+    /** Moves anything in the pot's own output slots into the upgraded storage. */
     private void collectOutputs(Container container, PotData data) {
         boolean moved = false;
         for (int slot = FIRST_OUTPUT; slot < OUTPUT_END; slot++) {

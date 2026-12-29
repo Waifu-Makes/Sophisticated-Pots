@@ -2,8 +2,6 @@ package com.sophisticatedpots;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.screens.Screen;
@@ -11,6 +9,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.ContainerScreenEvent;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -19,13 +20,19 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Client only: upgrade and storage panel drawn to the left of the pot screen. */
+/** Client only: the upgrade column beside the pot screen and the upgraded storage inside it. */
 public class PotPanel {
-    private static final int COLUMNS = 5;
-    private static final int WIDTH = COLUMNS * 18 + 8;
-    private static final int STORED_ROWS = 3;
+    private static final int COLUMN_WIDTH = 26;
+    private static final int STORAGE_COLUMNS = 4;
+    // Item positions of a hopper pot's own output slots; a basic pot has room a bit further right.
+    private static final int HOPPER_X = 80;
+    private static final int BASIC_X = 100;
+    private static final int STORAGE_Y = 17;
 
-    private record Slot(int area, int index, int x, int y, ItemStack stack, int amount, int max) {
+    private boolean swallowRelease;
+
+    /** x and y are the top left of the 18x18 slot frame. */
+    private record Cell(int area, int index, int x, int y, ItemStack stack, int amount, int max) {
         boolean contains(double mx, double my) {
             return mx >= x && mx < x + 18 && my >= y && my < y + 18;
         }
@@ -37,34 +44,50 @@ public class PotPanel {
                 && container.getMenu().containerId == Net.stateMenu;
     }
 
-    private static int left(AbstractContainerScreen<?> screen) {
-        return Math.max(0, screen.getGuiLeft() - WIDTH - 2);
+    private static int columnLeft(AbstractContainerScreen<?> screen) {
+        return screen.getGuiLeft() - COLUMN_WIDTH + 1;
     }
 
-    private static int height() {
-        return Net.state.getBoolean("smelts") ? 138 : 118;
+    private static int columnTop(AbstractContainerScreen<?> screen) {
+        return screen.getGuiTop() + 4;
     }
 
-    private static List<Slot> slots(AbstractContainerScreen<?> screen) {
+    private static int columnHeight() {
+        return 8 + Net.state.getInt("slots") * 18 + (Net.state.getBoolean("smelts") ? 22 : 0);
+    }
+
+    private static boolean inColumn(AbstractContainerScreen<?> screen, double mx, double my) {
+        int x = columnLeft(screen);
+        int y = columnTop(screen);
+        return mx >= x && mx < x + COLUMN_WIDTH - 1 && my >= y && my < y + columnHeight();
+    }
+
+    /** The storage only exists once the pot is upgraded (or still holds something). */
+    private static List<Cell> cells(AbstractContainerScreen<?> screen) {
         CompoundTag state = Net.state;
-        int x = left(screen) + 4;
-        int y = screen.getGuiTop();
-        List<Slot> result = new ArrayList<>();
+        List<Cell> result = new ArrayList<>();
+        int x = columnLeft(screen) + 4;
+        int y = columnTop(screen) + 4;
         ListTag upgrades = state.getList("upgrades", Tag.TAG_COMPOUND);
-        for (int i = 0; i < state.getInt("slots"); i++) {
+        int upgradeSlots = state.getInt("slots");
+        for (int i = 0; i < upgradeSlots; i++) {
             ItemStack stack = i < upgrades.size() ? ItemStack.of(upgrades.getCompound(i)) : ItemStack.EMPTY;
-            result.add(new Slot(ScreenActions.UPGRADE, i, x + i * 18, y + 15, stack, 1, 0));
-        }
-        ListTag stored = state.getList("stored", Tag.TAG_COMPOUND);
-        for (int i = 0; i < PotData.SLOTS; i++) {
-            ItemStack stack = i < stored.size() ? ItemStack.of(stored.getCompound(i)) : ItemStack.EMPTY;
-            int amount = i < stored.size() ? stored.getCompound(i).getInt("amount") : 0;
-            result.add(new Slot(ScreenActions.STORED, i, x + i % COLUMNS * 18, y + 58 + i / COLUMNS * 18, stack, amount,
-                    i < stored.size() ? stored.getCompound(i).getInt("max") : 0));
+            result.add(new Cell(ScreenActions.UPGRADE, i, x, y + i * 18, stack, 1, 0));
         }
         if (state.getBoolean("smelts")) {
             ItemStack fuel = ItemStack.of(state.getCompound("fuel"));
-            result.add(new Slot(ScreenActions.FUEL, 0, x + 36, y + 58 + STORED_ROWS * 18 + 3, fuel, fuel.getCount(), 0));
+            result.add(new Cell(ScreenActions.FUEL, 0, x, y + upgradeSlots * 18 + 4, fuel, fuel.getCount(), 0));
+        }
+        ListTag stored = state.getList("stored", Tag.TAG_COMPOUND);
+        if (upgrades.isEmpty() && stored.isEmpty()) return result;
+        int left = screen.getGuiLeft() + (state.getBoolean("hopper") ? HOPPER_X : BASIC_X) - 1;
+        int top = screen.getGuiTop() + STORAGE_Y - 1;
+        for (int i = 0; i < PotData.SLOTS; i++) {
+            CompoundTag item = i < stored.size() ? stored.getCompound(i) : new CompoundTag();
+            result.add(new Cell(ScreenActions.STORED, i,
+                    left + i % STORAGE_COLUMNS * 18, top + i / STORAGE_COLUMNS * 18,
+                    i < stored.size() ? ItemStack.of(item) : ItemStack.EMPTY,
+                    item.getInt("amount"), item.getInt("max")));
         }
         return result;
     }
@@ -81,27 +104,26 @@ public class PotPanel {
         if (!shows(screen)) return;
         Minecraft mc = Minecraft.getInstance();
         PoseStack pose = event.getPoseStack();
-        int x = left(screen);
-        int y = screen.getGuiTop();
-        GuiComponent.fill(pose, x, y, x + WIDTH, y + height(), 0xFF373737);
-        GuiComponent.fill(pose, x + 1, y + 1, x + WIDTH - 1, y + height() - 1, 0xFFC6C6C6);
-        mc.font.draw(pose, "Upgrades", x + 5, y + 5, 0x404040);
-        mc.font.draw(pose, "Max/slot: " + amountText(Net.state.getInt("limit")), x + 5, y + 37, 0x404040);
-        mc.font.draw(pose, "Storage", x + 5, y + 48, 0x404040);
-        if (Net.state.getBoolean("smelts")) {
-            mc.font.draw(pose, "Fuel", x + 5, y + 58 + STORED_ROWS * 18 + 8, 0x404040);
-        }
-        for (Slot slot : slots(screen)) {
-            GuiComponent.fill(pose, slot.x(), slot.y(), slot.x() + 18, slot.y() + 18, 0xFF373737);
-            boolean hover = slot.contains(event.getMouseX(), event.getMouseY());
-            GuiComponent.fill(pose, slot.x() + 1, slot.y() + 1, slot.x() + 17, slot.y() + 17,
+        int x = columnLeft(screen);
+        int y = columnTop(screen);
+        // Side tab: black outline and light face, open towards the pot window.
+        GuiComponent.fill(pose, x, y, x + COLUMN_WIDTH - 1, y + columnHeight(), 0xFF000000);
+        GuiComponent.fill(pose, x + 1, y + 1, x + COLUMN_WIDTH, y + columnHeight() - 1, 0xFFC6C6C6);
+        GuiComponent.fill(pose, x + 1, y + 1, x + COLUMN_WIDTH, y + 3, 0xFFFFFFFF);
+        GuiComponent.fill(pose, x + 1, y + 1, x + 3, y + columnHeight() - 1, 0xFFFFFFFF);
+        List<Cell> cells = cells(screen);
+        for (Cell cell : cells) {
+            GuiComponent.fill(pose, cell.x(), cell.y(), cell.x() + 17, cell.y() + 17, 0xFF373737);
+            GuiComponent.fill(pose, cell.x() + 1, cell.y() + 1, cell.x() + 18, cell.y() + 18, 0xFFFFFFFF);
+            boolean hover = cell.contains(event.getMouseX(), event.getMouseY());
+            GuiComponent.fill(pose, cell.x() + 1, cell.y() + 1, cell.x() + 17, cell.y() + 17,
                     hover ? 0xFFC5C5C5 : 0xFF8B8B8B);
         }
-        for (Slot slot : slots(screen)) {
-            if (slot.stack().isEmpty()) continue;
-            mc.getItemRenderer().renderAndDecorateItem(slot.stack(), slot.x() + 1, slot.y() + 1);
-            mc.getItemRenderer().renderGuiItemDecorations(mc.font, slot.stack(), slot.x() + 1, slot.y() + 1,
-                    amountText(slot.amount()));
+        for (Cell cell : cells) {
+            if (cell.stack().isEmpty()) continue;
+            mc.getItemRenderer().renderAndDecorateItem(cell.stack(), cell.x() + 1, cell.y() + 1);
+            mc.getItemRenderer().renderGuiItemDecorations(mc.font, cell.stack(), cell.x() + 1, cell.y() + 1,
+                    amountText(cell.amount()));
         }
     }
 
@@ -110,14 +132,14 @@ public class PotPanel {
         if (!shows(event.getScreen())) return;
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) event.getScreen();
         if (!screen.getMenu().getCarried().isEmpty()) return;
-        for (Slot slot : slots(screen)) {
-            if (!slot.stack().isEmpty() && slot.contains(event.getMouseX(), event.getMouseY())) {
-                List<Component> lines = new ArrayList<>(screen.getTooltipFromItem(slot.stack()));
-                if (slot.area() == ScreenActions.STORED) {
+        for (Cell cell : cells(screen)) {
+            if (!cell.stack().isEmpty() && cell.contains(event.getMouseX(), event.getMouseY())) {
+                List<Component> lines = new ArrayList<>(screen.getTooltipFromItem(cell.stack()));
+                if (cell.area() == ScreenActions.STORED) {
                     lines.add(new TextComponent("Count: ")
-                            .append(new TextComponent(Integer.toString(slot.amount())).withStyle(ChatFormatting.DARK_AQUA))
+                            .append(new TextComponent(Integer.toString(cell.amount())).withStyle(ChatFormatting.DARK_AQUA))
                             .append(" / ")
-                            .append(new TextComponent(Integer.toString(slot.max())).withStyle(ChatFormatting.DARK_AQUA)));
+                            .append(new TextComponent(Integer.toString(cell.max())).withStyle(ChatFormatting.DARK_AQUA)));
                 }
                 screen.renderComponentTooltip(event.getPoseStack(), lines, event.getMouseX(), event.getMouseY());
                 return;
@@ -126,29 +148,44 @@ public class PotPanel {
     }
 
     // Both press and release are consumed, or the game treats them as dropping the held item.
-    private static boolean inside(Screen screen, double mx, double my) {
-        if (!shows(screen)) return false;
-        AbstractContainerScreen<?> container = (AbstractContainerScreen<?>) screen;
-        int x = left(container);
-        int y = container.getGuiTop();
-        return mx >= x && mx < x + WIDTH && my >= y && my < y + height();
-    }
-
     @SubscribeEvent
     public void press(ScreenEvent.MouseClickedEvent.Pre event) {
-        if (!inside(event.getScreen(), event.getMouseX(), event.getMouseY())) return;
+        swallowRelease = false;
+        if (!shows(event.getScreen())) return;
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) event.getScreen();
-        for (Slot slot : slots(screen)) {
-            if (slot.contains(event.getMouseX(), event.getMouseY())) {
-                Net.send(new Net.Click(screen.getMenu().containerId, slot.area(), slot.index(), Screen.hasShiftDown()));
-                break;
+        int menu = screen.getMenu().containerId;
+        double mx = event.getMouseX();
+        double my = event.getMouseY();
+
+        for (Cell cell : cells(screen)) {
+            if (cell.contains(mx, my)) {
+                Net.send(new Net.Click(menu, cell.area(), cell.index(), Screen.hasShiftDown()));
+                swallowRelease = true;
+                event.setCanceled(true);
+                return;
             }
         }
-        event.setCanceled(true);
+        if (inColumn(screen, mx, my)) {
+            swallowRelease = true;
+            event.setCanceled(true);
+            return;
+        }
+
+        var slot = screen.getSlotUnderMouse();
+        if (event.getButton() == 0 && Screen.hasShiftDown() && screen.getMenu().getCarried().isEmpty()
+                && slot != null && slot.container instanceof Inventory && Upgrades.accepts(slot.getItem())
+                && Net.state.getList("upgrades", Tag.TAG_COMPOUND).size() < Net.state.getInt("slots")) {
+            Net.send(new Net.Click(menu, ScreenActions.INSTALL, screen.getMenu().slots.indexOf(slot), true));
+            swallowRelease = true;
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
     public void release(ScreenEvent.MouseReleasedEvent.Pre event) {
-        if (inside(event.getScreen(), event.getMouseX(), event.getMouseY())) event.setCanceled(true);
+        if (swallowRelease) {
+            swallowRelease = false;
+            event.setCanceled(true);
+        }
     }
 }

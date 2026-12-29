@@ -5,6 +5,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -17,13 +18,15 @@ final class ScreenActions {
     static final int UPGRADE = 0;
     static final int STORED = 1;
     static final int FUEL = 2;
+    /** Shift-click on an inventory slot: move that upgrade into the pot. */
+    static final int INSTALL = 3;
 
     private ScreenActions() {}
 
     static CompoundTag snapshot(Pot pot, PotData data) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("slots", pot.upgradeSlots());
-        tag.putInt("limit", Upgrades.limit(data.upgrades, 64));
+        tag.putBoolean("hopper", pot.isHopper());
         tag.putBoolean("smelts", Upgrades.smelts(data.upgrades));
         ListTag upgrades = new ListTag();
         data.upgrades.forEach(u -> upgrades.add(u.save(new CompoundTag())));
@@ -54,12 +57,24 @@ final class ScreenActions {
             case UPGRADE -> upgrade(player, menu, pot, data, carried, click);
             case STORED -> stored(player, menu, data, carried, click);
             case FUEL -> fuel(player, menu, data, carried, click);
+            case INSTALL -> install(player, menu, pot, data, click.index());
             default -> {
                 return;
             }
         }
         data.changed();
         menu.broadcastChanges();
+    }
+
+    private static void install(ServerPlayer player, AbstractContainerMenu menu, Pot pot, PotData data, int index) {
+        if (index >= menu.slots.size() || data.upgrades.size() >= pot.upgradeSlots()) return;
+        Slot slot = menu.getSlot(index);
+        if (slot.container != player.getInventory() || !slot.mayPickup(player)
+                || !Upgrades.accepts(slot.getItem())) {
+            return;
+        }
+        data.upgrades.add(slot.remove(1));
+        slot.setChanged();
     }
 
     private static void upgrade(ServerPlayer player, AbstractContainerMenu menu, Pot pot, PotData data,

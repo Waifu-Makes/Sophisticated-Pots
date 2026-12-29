@@ -7,10 +7,11 @@ Backpacks for the upgrade items. Without Core, pots behave as normal.
 
 ## Use
 - Right-click a pot with an upgrade to install it. Slots: normal/hopper 2, Elite 3, Ultra 4, Creative 5.
-- The pot screen has a panel on its left with the upgrade slots, the storage and the per-slot limit.
-  Click with an upgrade to install it, click to take something out, shift-click to send it to your inventory.
-- An upgraded pot harvests by itself and stores the drops (12 slots, plus the pot's own output slots).
-  Hopper pots push them into the block below.
+- Upgrade slots run down the left side of the pot screen. Shift-click an upgrade in your inventory
+  to install it, or click a slot with one in hand. Shift-click an installed upgrade to take it back.
+- A hopper pot's own 12 output slots hold more with stack upgrades (x2, x4, ...), and it pushes into
+  the block below.
+- A basic pot has no storage until upgraded; then the same 12 slots appear and it harvests by itself.
 - Sneak + empty hand takes out stored items first, then fuel, then the last upgrade.
 - Breaking the pot drops everything.
 

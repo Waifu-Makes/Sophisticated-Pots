@@ -55,6 +55,11 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
         owner.setChanged();
     }
 
+    boolean hasRoom() {
+        return stored.size() < SLOTS
+                || stored.stream().anyMatch(e -> e.count < Upgrades.limit(upgrades, e.type));
+    }
+
     /** Adds as much as fits, using at most maxSlots slots for this item; returns what did not fit. */
     int insert(ItemStack stack, int limit, int maxSlots) {
         int left = stack.getCount();
