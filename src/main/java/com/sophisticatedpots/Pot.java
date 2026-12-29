@@ -16,6 +16,8 @@ interface Pot {
     void resetGrowth();
     Container container();
     int upgradeSlots();
+    boolean isSoil(ItemStack stack);
+    boolean isSeed(ItemStack stack);
 
     static boolean isPot(BlockEntity be) {
         return of(be) != null;

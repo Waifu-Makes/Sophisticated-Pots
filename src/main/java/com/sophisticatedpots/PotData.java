@@ -2,9 +2,7 @@ package com.sophisticatedpots;
 
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
@@ -12,73 +10,50 @@ import net.minecraftforge.common.util.LazyOptional;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Upgrades, fuel and stored drops of one pot. Saved together with the pot. */
+/** Saved upgrades and items of one pot. No Sophisticated types here, so it loads without them. */
 public class PotData implements ICapabilitySerializable<CompoundTag> {
-    /** Pots that currently have at least one upgrade. */
+    /** Pots that currently hold upgrades or upgraded items. */
     static final Map<BlockEntity, PotData> ACTIVE = new ConcurrentHashMap<>();
-    static final int SLOTS = 12;
 
-    /** Counts are kept apart from the stack because item NBT only holds a byte. */
-    static final class Entry {
-        final ItemStack type;
-        int count;
-
-        Entry(ItemStack stack, int count) {
-            this.type = stack.copy();
-            this.type.setCount(1);
-            this.count = count;
-        }
-    }
-
+    /** Null for the client's copy inside an open screen. */
     private final BlockEntity owner;
     private final LazyOptional<PotData> self = LazyOptional.of(() -> this);
-    final List<ItemStack> upgrades = new ArrayList<>();
-    final List<Entry> stored = new ArrayList<>();
-    ItemStack fuel = ItemStack.EMPTY;
-    int burnLeft;
+    CompoundTag contents = new CompoundTag();
+    CompoundTag settings = new CompoundTag();
+    /** Data written by 0.5.0 and older, until the pot's storage takes it over. */
+    CompoundTag legacy;
+    /** The live PotStorage, created on demand. */
+    Object storage;
+    int viewers;
 
     PotData(BlockEntity owner) {
         this.owner = owner;
     }
 
+    private static boolean hasItems(CompoundTag contents, String key) {
+        return !contents.getCompound(key).getList("Items", Tag.TAG_COMPOUND).isEmpty();
+    }
+
+    boolean hasUpgrades() {
+        return hasItems(contents, "upgradeInventory")
+                || legacy != null && !legacy.getList("upgrades", Tag.TAG_COMPOUND).isEmpty();
+    }
+
+    boolean isEmpty() {
+        return legacy == null && !hasUpgrades() && !hasItems(contents, "inventory");
+    }
+
     void changed() {
-        if (upgrades.isEmpty() && stored.isEmpty() && fuel.isEmpty()) {
+        if (owner == null) return;
+        if (isEmpty()) {
             ACTIVE.remove(owner);
         } else {
             ACTIVE.put(owner, this);
         }
         owner.setChanged();
-    }
-
-    boolean hasRoom() {
-        return stored.size() < SLOTS
-                || stored.stream().anyMatch(e -> e.count < Upgrades.limit(upgrades, e.type));
-    }
-
-    /** Adds as much as fits, using at most maxSlots slots for this item; returns what did not fit. */
-    int insert(ItemStack stack, int limit, int maxSlots) {
-        int left = stack.getCount();
-        int used = 0;
-        for (Entry entry : stored) {
-            if (ItemStack.isSameItemSameTags(entry.type, stack)) {
-                used++;
-                int moved = Math.max(0, Math.min(left, limit - entry.count));
-                entry.count += moved;
-                left -= moved;
-            }
-        }
-        while (left > 0 && stored.size() < SLOTS && used < maxSlots) {
-            int moved = Math.min(left, limit);
-            stored.add(new Entry(stack, moved));
-            left -= moved;
-            used++;
-        }
-        return left;
     }
 
     @Nonnull
@@ -89,36 +64,23 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
 
     @Override
     public CompoundTag serializeNBT() {
-        CompoundTag tag = new CompoundTag();
-        ListTag upgradeList = new ListTag();
-        upgrades.forEach(u -> upgradeList.add(u.save(new CompoundTag())));
-        tag.put("upgrades", upgradeList);
-        ListTag storedList = new ListTag();
-        for (Entry entry : stored) {
-            CompoundTag item = entry.type.save(new CompoundTag());
-            item.putInt("amount", entry.count);
-            storedList.add(item);
-        }
-        tag.put("stored", storedList);
-        tag.put("fuel", fuel.save(new CompoundTag()));
-        tag.putInt("burnLeft", burnLeft);
+        CompoundTag tag = legacy == null ? new CompoundTag() : legacy.copy();
+        tag.put("contents", contents.copy());
+        tag.put("settings", settings.copy());
         return tag;
     }
 
     @Override
     public void deserializeNBT(CompoundTag tag) {
-        upgrades.clear();
-        stored.clear();
-        for (Tag t : tag.getList("upgrades", Tag.TAG_COMPOUND)) {
-            ItemStack stack = ItemStack.of((CompoundTag) t);
-            if (!stack.isEmpty()) upgrades.add(stack);
+        contents = tag.getCompound("contents").copy();
+        settings = tag.getCompound("settings").copy();
+        storage = null;
+        legacy = null;
+        if (tag.contains("upgrades") || tag.contains("stored")) {
+            legacy = tag.copy();
+            legacy.remove("contents");
+            legacy.remove("settings");
         }
-        for (Tag t : tag.getList("stored", Tag.TAG_COMPOUND)) {
-            ItemStack stack = ItemStack.of((CompoundTag) t);
-            if (!stack.isEmpty()) stored.add(new Entry(stack, ((CompoundTag) t).getInt("amount")));
-        }
-        fuel = ItemStack.of(tag.getCompound("fuel"));
-        burnLeft = tag.getInt("burnLeft");
-        if (!upgrades.isEmpty() || !stored.isEmpty() || !fuel.isEmpty()) ACTIVE.put(owner, this);
+        if (owner != null && !isEmpty()) ACTIVE.put(owner, this);
     }
 }

@@ -26,6 +26,9 @@ get botanypotstiers a5ac343f21060221acf51ebc2ca312677f14f80a \
 get sophisticatedcore c312d77a9f9e204ef30168e51a7f86c734f4a32b \
   "$modrinth/sophisticated-core/1.18.2-0.6.4.604/sophisticated-core-1.18.2-0.6.4.604.jar"
 
+get sophisticatedstorage 12e9de3121a0366f7686b21984ccefeb7ff3ed68 \
+  "$modrinth/sophisticated-storage/1.18.2-0.9.8.915/sophisticated-storage-1.18.2-0.9.8.915.jar"
+
 url=$(curl -fsSG -A "$UA" https://api.modrinth.com/v2/project/bookshelf-lib/version \
   --data-urlencode 'loaders=["forge"]' --data-urlencode 'game_versions=["1.18.2"]' \
   | jq -r '.[0].files[0].url')

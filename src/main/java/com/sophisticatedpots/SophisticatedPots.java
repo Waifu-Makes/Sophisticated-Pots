@@ -23,12 +23,13 @@ public class SophisticatedPots {
                 .addListener((RegisterCapabilitiesEvent e) -> e.register(PotData.class));
         // Always attached, so stored data survives even if Core is temporarily missing.
         MinecraftForge.EVENT_BUS.addGenericListener(BlockEntity.class, SophisticatedPots::attach);
-        // Without Sophisticated Core the pots behave exactly as normal.
-        if (ModList.get().isLoaded("sophisticatedcore")) {
+        // Without Sophisticated Core and Storage the pots behave exactly as normal.
+        if (ModList.get().isLoaded("sophisticatedcore") && ModList.get().isLoaded("sophisticatedstorage")) {
             Net.register();
+            PotMenu.MENUS.register(FMLJavaModLoadingContext.get().getModEventBus());
             MinecraftForge.EVENT_BUS.register(new PotEvents());
             if (FMLEnvironment.dist.isClient()) {
-                MinecraftForge.EVENT_BUS.register(new PotPanel());
+                ClientSetup.register(FMLJavaModLoadingContext.get().getModEventBus());
             }
         }
     }

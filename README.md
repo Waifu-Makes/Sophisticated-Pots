@@ -1,28 +1,21 @@
 # Sophisticated Pots
 
-Forge 1.18.2 bridge between Botany Pots (and Botany Pots Tiers) and Sophisticated upgrades.
+Forge 1.18.2 bridge between Botany Pots (and Botany Pots Tiers) and Sophisticated Storage upgrades.
 
-Requires Botany Pots. The pot features need Sophisticated Core and Sophisticated Storage. Only
-Storage's upgrades can be installed. Without Core, pots behave as normal.
+Requires Botany Pots. The pot features need Sophisticated Core and Sophisticated Storage; without
+them pots behave as normal.
 
 ## Use
-- Right-click a pot with an upgrade to install it. 
-- Upgrade slots run down the left side of the pot screen: basic and hopper 1, Elite 3, Ultra 4, Creative 5. Shift-click an upgrade in your inventory
-  to install it, or click a slot with one in hand. Shift-click an installed upgrade to take it back.
-- A hopper pot's own 12 output slots hold more with stack upgrades (x2, x4, ...), and it pushes into
-  the block below.
-- A basic pot has no storage until upgraded; then the same 12 slots appear and it harvests by itself.
-- Sneak + empty hand takes out stored items first, then fuel, then the last upgrade.
-- Breaking the pot drops everything.
+- Right-click a pot with an upgrade, or shift-click the upgrade while the pot is open.
+- An upgraded pot opens a Sophisticated storage window: soil and seed on the left, twelve output
+  slots, the upgrade column on the left edge and one settings tab per upgrade on the right.
+- Upgrade slots: basic and hopper 1, Elite 3, Ultra 4, Creative 5.
+- The pot harvests into its slots by itself. Hopper pots push into the block below.
+- Sneak + empty hand takes out stored items first, then upgrades. Breaking the pot drops everything.
 
 ## Upgrades
-| Upgrade | In a pot |
-|---|---|
-| Stack | Multiplies how much each storage slot holds |
-| Void | Deletes listed drops; "void overflow" keeps one slot and deletes the excess |
-| Filter | Keeps only what passes the filter; everything else is deleted |
-| Smelting / Auto-Smelting | Smelts drops instantly; right-click the pot with coal, charcoal, coal block, blaze rod, lava bucket or dried kelp block |
+Stack, filter, void, compacting, smelting, smoking and blasting (basic, advanced and automatic
+versions), from Sophisticated Storage only. They work as they do in a barrel. Cooking upgrades take
+their fuel in their own tab.
 
-Set up void and filter lists in a Storage barrel or chest first, then move the upgrade to the pot.
-
-Other upgrades are not accepted.
+The gear tab (per-slot settings) is not supported yet.

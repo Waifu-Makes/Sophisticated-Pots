@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="sophisticatedpots"
-version="0.5.0"
+version="0.6.0"
 displayName="Sophisticated Pots"
 authors="Waifu-Makes"
 description="Put Sophisticated upgrades into Botany Pots."
@@ -31,5 +31,11 @@ side="BOTH"
 modId="sophisticatedcore"
 mandatory=false
 versionRange="[1.18.2-0.6,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.sophisticatedpots]]
+modId="sophisticatedstorage"
+mandatory=false
+versionRange="[1.18.2-0.9,)"
 ordering="AFTER"
 side="BOTH"

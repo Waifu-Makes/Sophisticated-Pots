@@ -4,19 +4,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -24,9 +19,13 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.ITickableUpgrade;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Random;
@@ -34,7 +33,6 @@ import java.util.Random;
 public class PotEvents {
     private static final int FIRST_OUTPUT = 2;
     private static final int OUTPUT_END = 14;
-    private static final int SMELT_TICKS = 200;
     private final Random random = new Random();
     private final Map<UUID, Net.State> shown = new HashMap<>();
 
@@ -57,156 +55,115 @@ public class PotEvents {
                 BlockPos pos = be.getBlockPos();
                 // Removed but the block is still a pot means the chunk unloaded.
                 if (level.isLoaded(pos) && !level.getBlockState(pos).is(be.getBlockState().getBlock())) {
-                    spill(level, pos, data);
+                    Pot removed = Pot.of(be);
+                    if (removed != null) spill(level, pos, PotStorage.of(data, removed.upgradeSlots()));
                 }
                 continue;
             }
             Pot pot = Pot.of(be);
             if (pot == null) continue;
-            if (!data.upgrades.isEmpty() && data.hasRoom() && pot.ready()) {
-                harvest(level, pot, data);
-            }
-            if (!data.upgrades.isEmpty()) {
-                // The upgraded storage replaces the pot's own output slots, so empty those into it.
-                collectOutputs(pot.container(), data);
-                if (pot.isHopper() && level.getGameTime() % 20 == 0) {
-                    exportBelow(level, be.getBlockPos(), data);
+            PotStorage storage = PotStorage.of(data, pot.upgradeSlots());
+            if (data.hasUpgrades()) {
+                if (storage.hasRoom() && pot.ready()) {
+                    harvest(level, pot, storage);
                 }
-            } else if (pot.isHopper() && !data.stored.isEmpty()) {
+                BlockPos pos = be.getBlockPos();
+                storage.getUpgradeHandler().getWrappersThatImplement(ITickableUpgrade.class)
+                        .forEach(upgrade -> upgrade.tick(null, level, pos));
+                // The upgraded storage replaces the pot's own output slots, so empty those into it.
+                collectOutputs(pot.container(), storage);
+                if (pot.isHopper() && level.getGameTime() % 20 == 0) {
+                    exportBelow(level, pos, storage);
+                }
+            } else if (data.viewers <= 0) {
                 // Last upgrade removed: hand the items back to the pot's own slots.
-                feedOutputs(pot.container(), data);
+                feedOutputs(pot.container(), data, storage);
             }
         }
     }
 
     /** Hopper pots push up to twelve stacks a second into the inventory below. */
-    private void exportBelow(Level level, BlockPos pos, PotData data) {
+    private void exportBelow(Level level, BlockPos pos, PotStorage storage) {
         BlockEntity below = level.getBlockEntity(pos.below());
         if (below == null) return;
         IItemHandler target = below.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, Direction.UP)
                 .orElse(null);
         if (target == null) return;
-        boolean moved = false;
-        int index = 0;
-        for (int stacks = 0; stacks < PotData.SLOTS && index < data.stored.size(); stacks++) {
-            PotData.Entry entry = data.stored.get(index);
-            ItemStack stack = entry.type.copy();
-            stack.setCount(Math.min(entry.count, stack.getMaxStackSize()));
-            int inserted = stack.getCount()
-                    - ItemHandlerHelper.insertItemStacked(target, stack.copy(), false).getCount();
-            if (inserted == 0) {
-                index++;
-                continue;
-            }
-            entry.count -= inserted;
-            if (entry.count <= 0) data.stored.remove(index);
-            moved = true;
+        IItemHandler source = storage.getInventoryForInputOutput();
+        for (int slot = 0; slot < source.getSlots(); slot++) {
+            ItemStack current = source.getStackInSlot(slot);
+            if (current.isEmpty()) continue;
+            ItemStack offered = source.extractItem(slot, current.getMaxStackSize(), true);
+            if (offered.isEmpty()) continue;
+            int inserted = offered.getCount()
+                    - ItemHandlerHelper.insertItemStacked(target, offered.copy(), false).getCount();
+            if (inserted > 0) source.extractItem(slot, inserted, false);
         }
-        if (moved) data.changed();
     }
 
-    private void spill(Level level, BlockPos pos, PotData data) {
-        for (ItemStack upgrade : data.upgrades) Block.popResource(level, pos, upgrade);
-        if (!data.fuel.isEmpty()) Block.popResource(level, pos, data.fuel);
-        for (PotData.Entry entry : data.stored) {
-            int left = entry.count;
-            while (left > 0) {
-                ItemStack stack = entry.type.copy();
-                stack.setCount(Math.min(left, stack.getMaxStackSize()));
-                left -= stack.getCount();
-                Block.popResource(level, pos, stack);
+    private void spill(Level level, BlockPos pos, PotStorage storage) {
+        for (IItemHandler handler : List.of(storage.getUpgradeHandler(), storage.getInventoryHandler())) {
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
+                ItemStack held = handler.getStackInSlot(slot);
+                int left = held.getCount();
+                while (left > 0) {
+                    ItemStack stack = held.copy();
+                    stack.setCount(Math.min(left, stack.getMaxStackSize()));
+                    left -= stack.getCount();
+                    Block.popResource(level, pos, stack);
+                }
             }
         }
     }
 
-    private void harvest(Level level, Pot pot, PotData data) {
+    private void harvest(Level level, Pot pot, PotStorage storage) {
         for (ItemStack drop : pot.drops(random)) {
-            if (drop.isEmpty() || !Upgrades.passesFilters(data.upgrades, drop)) continue;
-            Upgrades.Voiding voiding = Upgrades.voiding(data.upgrades, drop);
-            if (voiding == Upgrades.Voiding.ALL) continue;
-            int maxSlots = voiding == Upgrades.Voiding.OVERFLOW ? 1 : PotData.SLOTS;
-            ItemStack raw = drop.copy();
-            if (Upgrades.smelts(data.upgrades)) {
-                smelt(level, data, raw, maxSlots);
-            }
-            if (!raw.isEmpty()) {
-                data.insert(raw, Upgrades.limit(data.upgrades, raw), maxSlots);
+            // Filter, void, stack and compacting upgrades act inside the insertion.
+            if (!drop.isEmpty()) {
+                ItemHandlerHelper.insertItemStacked(storage.getInventoryForInputOutput(), drop.copy(), false);
             }
         }
         pot.resetGrowth();
-        data.changed();
-    }
-
-    /** Smelts as much of the stack as the fuel pays for; the rest stays raw. */
-    private void smelt(Level level, PotData data, ItemStack raw, int maxSlots) {
-        ItemStack result = level.getRecipeManager()
-                .getRecipeFor(RecipeType.SMELTING, new SimpleContainer(raw.copy()), level)
-                .map(recipe -> recipe.getResultItem().copy())
-                .orElse(ItemStack.EMPTY);
-        if (result.isEmpty()) return;
-        int smelted = 0;
-        while (smelted < raw.getCount()) {
-            if (data.burnLeft < SMELT_TICKS) {
-                int burn = data.fuel.isEmpty() ? 0 : ForgeHooks.getBurnTime(data.fuel, RecipeType.SMELTING);
-                if (burn <= 0) break;
-                data.burnLeft += burn;
-                ItemStack remainder = data.fuel.getContainerItem();
-                data.fuel.shrink(1);
-                if (data.fuel.isEmpty()) data.fuel = remainder;
-                continue;
-            }
-            data.burnLeft -= SMELT_TICKS;
-            smelted++;
-        }
-        if (smelted == 0) return;
-        raw.shrink(smelted);
-        result.setCount(result.getCount() * smelted);
-        data.insert(result, Upgrades.limit(data.upgrades, result), maxSlots);
     }
 
     /** Moves stored items into the pot's own output slots, where hoppers and the GUI see them. */
-    private void feedOutputs(Container container, PotData data) {
+    private void feedOutputs(Container container, PotData data, PotStorage storage) {
+        InventoryHandler stored = storage.getInventoryHandler();
         boolean moved = false;
-        for (int slot = FIRST_OUTPUT; slot < OUTPUT_END && !data.stored.isEmpty(); slot++) {
-            ItemStack current = container.getItem(slot);
-            for (int i = 0; i < data.stored.size(); i++) {
-                PotData.Entry entry = data.stored.get(i);
-                if (!current.isEmpty() && !ItemStack.isSameItemSameTags(current, entry.type)) continue;
-                int space = entry.type.getMaxStackSize() - current.getCount();
-                int amount = Math.min(space, entry.count);
+        for (int from = 0; from < stored.getSlots(); from++) {
+            for (int slot = FIRST_OUTPUT; slot < OUTPUT_END; slot++) {
+                ItemStack entry = stored.getStackInSlot(from);
+                if (entry.isEmpty()) break;
+                ItemStack current = container.getItem(slot);
+                if (!current.isEmpty() && !ItemStack.isSameItemSameTags(current, entry)) continue;
+                int amount = Math.min(entry.getMaxStackSize() - current.getCount(), entry.getCount());
                 if (amount <= 0) continue;
-                ItemStack next = entry.type.copy();
+                ItemStack next = entry.copy();
                 next.setCount(current.getCount() + amount);
                 container.setItem(slot, next);
-                entry.count -= amount;
-                if (entry.count <= 0) data.stored.remove(i);
+                ItemStack rest = entry.copy();
+                rest.setCount(entry.getCount() - amount);
+                stored.setStackInSlot(from, rest);
                 moved = true;
-                break;
             }
         }
-        if (moved) {
-            container.setChanged();
-            data.changed();
-        }
+        if (moved) container.setChanged();
+        data.changed();
     }
 
     /** Moves anything in the pot's own output slots into the upgraded storage. */
-    private void collectOutputs(Container container, PotData data) {
+    private void collectOutputs(Container container, PotStorage storage) {
         boolean moved = false;
         for (int slot = FIRST_OUTPUT; slot < OUTPUT_END; slot++) {
             ItemStack current = container.getItem(slot);
             if (current.isEmpty()) continue;
-            int left = data.insert(current, Upgrades.limit(data.upgrades, current), PotData.SLOTS);
-            if (left == current.getCount()) continue;
-            ItemStack rest = current.copy();
-            rest.setCount(left);
+            ItemStack rest = ItemHandlerHelper.insertItemStacked(
+                    storage.getInventoryForInputOutput(), current.copy(), false);
+            if (rest.getCount() == current.getCount()) continue;
             container.setItem(slot, rest);
             moved = true;
         }
-        if (moved) {
-            container.setChanged();
-            data.changed();
-        }
+        if (moved) container.setChanged();
     }
 
     // Keeps the screen's panel up to date while a pot is open.
@@ -222,7 +179,11 @@ public class PotEvents {
         if (pot == null) return;
         PotData data = be.getCapability(SophisticatedPots.DATA).orElse(null);
         if (data == null) return;
-        Net.State state = new Net.State(player.containerMenu.containerId, ScreenActions.snapshot(pot, data));
+        if (data.hasUpgrades()) {
+            PotMenu.open(player, be, pot, data);
+            return;
+        }
+        Net.State state = new Net.State(player.containerMenu.containerId, ScreenActions.snapshot(pot));
         if (!state.equals(shown.put(player.getUUID(), state))) {
             Net.send(player, state);
         }
@@ -239,31 +200,17 @@ public class PotEvents {
         Player player = event.getPlayer();
         ItemStack held = event.getItemStack();
 
+        PotStorage storage = PotStorage.of(data, pot.upgradeSlots());
         if (Upgrades.accepts(held)) {
-            if (data.upgrades.size() >= pot.upgradeSlots()) {
-                message(player, "No free upgrade slot (" + pot.upgradeSlots() + ")");
-            } else {
-                ItemStack one = held.copy();
-                one.setCount(1);
-                data.upgrades.add(one);
+            if (storage.install(held)) {
                 if (!player.getAbilities().instabuild) held.shrink(1);
-                data.changed();
-                message(player, "Upgrade installed (" + data.upgrades.size() + "/" + pot.upgradeSlots() + ")");
+                message(player, "Upgrade installed");
+            } else {
+                message(player, "That upgrade doesn't fit in this pot");
             }
-        } else if (isFuel(held) && Upgrades.smelts(data.upgrades)
-                && (data.fuel.isEmpty() || ItemStack.isSameItemSameTags(data.fuel, held))) {
-            int amount = Math.min(held.getCount(), held.getMaxStackSize() - data.fuel.getCount());
-            if (amount > 0) {
-                ItemStack next = held.copy();
-                next.setCount(data.fuel.getCount() + amount);
-                data.fuel = next;
-                held.shrink(amount);
-                data.changed();
-            }
-            message(player, "Fuel in pot: " + data.fuel.getCount());
         } else if (event.getHand() == InteractionHand.MAIN_HAND && held.isEmpty() && player.isShiftKeyDown()
-                && !(data.upgrades.isEmpty() && data.stored.isEmpty() && data.fuel.isEmpty())) {
-            takeOut(player, data);
+                && !data.isEmpty()) {
+            takeOut(player, data, storage);
         } else {
             return;
         }
@@ -271,29 +218,32 @@ public class PotEvents {
         event.setCancellationResult(InteractionResult.SUCCESS);
     }
 
-    /** Sneak-click order: stored items, then fuel, then the last upgrade. */
-    private void takeOut(Player player, PotData data) {
-        if (!data.stored.isEmpty()) {
-            for (int i = 0; i < 9 && !data.stored.isEmpty(); i++) {
-                PotData.Entry entry = data.stored.get(0);
-                ItemStack stack = entry.type.copy();
-                stack.setCount(Math.min(entry.count, stack.getMaxStackSize()));
-                entry.count -= stack.getCount();
-                if (entry.count <= 0) data.stored.remove(0);
-                ItemHandlerHelper.giveItemToPlayer(player, stack);
+    /** Sneak-click takes stored items first, then the last upgrade. */
+    private void takeOut(Player player, PotData data, PotStorage storage) {
+        InventoryHandler stored = storage.getInventoryHandler();
+        int taken = 0;
+        for (int slot = 0; slot < stored.getSlots() && taken < 9; slot++) {
+            ItemStack held = stored.getStackInSlot(slot);
+            if (held.isEmpty()) continue;
+            ItemStack stack = held.copy();
+            stack.setCount(Math.min(held.getCount(), held.getMaxStackSize()));
+            ItemStack rest = held.copy();
+            rest.setCount(held.getCount() - stack.getCount());
+            stored.setStackInSlot(slot, rest);
+            ItemHandlerHelper.giveItemToPlayer(player, stack);
+            taken++;
+        }
+        if (taken == 0) {
+            UpgradeHandler upgrades = storage.getUpgradeHandler();
+            for (int slot = upgrades.getSlots() - 1; slot >= 0; slot--) {
+                ItemStack upgrade = upgrades.getStackInSlot(slot);
+                if (upgrade.isEmpty()) continue;
+                upgrades.setStackInSlot(slot, ItemStack.EMPTY);
+                ItemHandlerHelper.giveItemToPlayer(player, upgrade);
+                break;
             }
-        } else if (!data.fuel.isEmpty()) {
-            ItemHandlerHelper.giveItemToPlayer(player, data.fuel);
-            data.fuel = ItemStack.EMPTY;
-        } else {
-            ItemHandlerHelper.giveItemToPlayer(player, data.upgrades.remove(data.upgrades.size() - 1));
         }
         data.changed();
-    }
-
-    static boolean isFuel(ItemStack stack) {
-        return stack.is(ItemTags.COALS) || stack.is(Items.COAL_BLOCK) || stack.is(Items.BLAZE_ROD)
-                || stack.is(Items.LAVA_BUCKET) || stack.is(Items.DRIED_KELP_BLOCK);
     }
 
     private static void message(Player player, String text) {

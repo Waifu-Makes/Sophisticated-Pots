@@ -35,6 +35,16 @@ record NormalPot(BlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public boolean isSoil(ItemStack stack) {
+        return BotanyPotHelper.findSoil(pot.getLevel(), pot.getBlockPos(), pot, stack) != null;
+    }
+
+    @Override
+    public boolean isSeed(ItemStack stack) {
+        return BotanyPotHelper.findCrop(pot.getLevel(), pot.getBlockPos(), pot, stack) != null;
+    }
+
+    @Override
     public int upgradeSlots() {
         return 1; // like a wooden barrel
     }

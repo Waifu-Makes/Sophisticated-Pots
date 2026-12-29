@@ -48,6 +48,16 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public boolean isSoil(ItemStack stack) {
+        return TieredBotanyPotHelper.findSoil(pot.getLevel(), pot.getBlockPos(), pot, stack) != null;
+    }
+
+    @Override
+    public boolean isSeed(ItemStack stack) {
+        return TieredBotanyPotHelper.findCrop(pot.getLevel(), pot.getBlockPos(), pot, stack) != null;
+    }
+
+    @Override
     public int upgradeSlots() {
         return 3 + pot.tier.ordinal(); // Elite 3, Ultra 4, Creative 5
     }
