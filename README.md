@@ -2,8 +2,8 @@
 
 Forge 1.18.2 bridge between Botany Pots (and Botany Pots Tiers) and Sophisticated upgrades.
 
-Requires Botany Pots. The pot features need Sophisticated Core, plus Sophisticated Storage or
-Backpacks for the upgrade items. Without Core, pots behave as normal.
+Requires Botany Pots. The pot features need Sophisticated Core and Sophisticated Storage. Only
+Storage's upgrades can be installed. Without Core, pots behave as normal.
 
 ## Use
 - Right-click a pot with an upgrade to install it. 
@@ -23,6 +23,6 @@ Backpacks for the upgrade items. Without Core, pots behave as normal.
 | Filter | Keeps only what passes the filter; everything else is deleted |
 | Smelting / Auto-Smelting | Smelts drops instantly; right-click the pot with coal, charcoal, coal block, blaze rod, lava bucket or dried kelp block |
 
-Set up void and filter lists in a backpack first, then move the upgrade to the pot.
+Set up void and filter lists in a Storage barrel or chest first, then move the upgrade to the pot.
 
 Other upgrades are not accepted.

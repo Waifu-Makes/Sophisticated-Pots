@@ -1,5 +1,6 @@
 package com.sophisticatedpots;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -135,23 +136,45 @@ public class PotPanel {
         int x = columnLeft(screen);
         int y = columnTop(screen);
         drawTab(pose, x, y, screen.getGuiLeft() + 3, y + columnHeight());
+    }
+
+    // Slots are drawn after the pot's own, so nothing left in those can cover the items or counts.
+    @SubscribeEvent
+    public void drawSlots(ContainerScreenEvent.DrawForeground event) {
+        AbstractContainerScreen<?> screen = event.getContainerScreen();
+        if (!shows(screen)) return;
+        Minecraft mc = Minecraft.getInstance();
+        PoseStack pose = event.getPoseStack();
         List<Cell> cells = cells(screen);
+        // The foreground is already offset to the window's corner.
+        int dx = -screen.getGuiLeft();
+        int dy = -screen.getGuiTop();
+
+        RenderSystem.disableDepthTest();
         for (Cell cell : cells) {
-            GuiComponent.fill(pose, cell.x(), cell.y(), cell.x() + 17, cell.y() + 17, 0xFF373737);
-            GuiComponent.fill(pose, cell.x() + 1, cell.y() + 1, cell.x() + 18, cell.y() + 18, 0xFFFFFFFF);
+            int x = cell.x() + dx;
+            int y = cell.y() + dy;
+            GuiComponent.fill(pose, x, y, x + 17, y + 17, 0xFF373737);
+            GuiComponent.fill(pose, x + 1, y + 1, x + 18, y + 18, 0xFFFFFFFF);
             boolean hover = cell.contains(event.getMouseX(), event.getMouseY());
-            GuiComponent.fill(pose, cell.x() + 1, cell.y() + 1, cell.x() + 17, cell.y() + 17,
-                    hover ? 0xFFC5C5C5 : 0xFF8B8B8B);
+            GuiComponent.fill(pose, x + 1, y + 1, x + 17, y + 17, hover ? 0xFFC5C5C5 : 0xFF8B8B8B);
             if (cell.area() == ScreenActions.UPGRADE && cell.stack().isEmpty()) {
-                drawDashes(pose, cell.x() + 2, cell.y() + 2);
+                drawDashes(pose, x + 2, y + 2);
             }
         }
+        RenderSystem.enableDepthTest();
+
+        // Above the pot's slot items, below the item held on the cursor.
+        float previous = mc.getItemRenderer().blitOffset;
+        mc.getItemRenderer().blitOffset = 110;
         for (Cell cell : cells) {
             if (cell.stack().isEmpty()) continue;
-            mc.getItemRenderer().renderAndDecorateItem(cell.stack(), cell.x() + 1, cell.y() + 1);
-            mc.getItemRenderer().renderGuiItemDecorations(mc.font, cell.stack(), cell.x() + 1, cell.y() + 1,
-                    amountText(cell.amount()));
+            int x = cell.x() + dx + 1;
+            int y = cell.y() + dy + 1;
+            mc.getItemRenderer().renderAndDecorateItem(cell.stack(), x, y);
+            mc.getItemRenderer().renderGuiItemDecorations(mc.font, cell.stack(), x, y, amountText(cell.amount()));
         }
+        mc.getItemRenderer().blitOffset = previous;
     }
 
     @SubscribeEvent

@@ -16,8 +16,13 @@ import java.util.List;
 final class Upgrades {
     private Upgrades() {}
 
+    /** Only Sophisticated Storage's upgrades can be installed, not the Backpacks ones. */
     static boolean accepts(ItemStack stack) {
         Item item = stack.getItem();
+        if (item.getRegistryName() == null
+                || !item.getRegistryName().getNamespace().equals("sophisticatedstorage")) {
+            return false;
+        }
         return item instanceof StackUpgradeItem || item instanceof VoidUpgradeItem
                 || item instanceof FilterUpgradeItem || isSmelting(item);
     }
