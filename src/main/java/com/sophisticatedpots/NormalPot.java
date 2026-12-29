@@ -45,6 +45,11 @@ record NormalPot(BlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public String namespace() {
+        return "botanypots";
+    }
+
+    @Override
     public int upgradeSlots() {
         return 1; // like a wooden barrel
     }

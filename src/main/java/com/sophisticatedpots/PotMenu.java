@@ -33,11 +33,25 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
 
     private final BlockPos pos;
     private final PotData data;
+    private final boolean hopper;
+    private final String textureNamespace;
 
     private PotMenu(int id, Player player, BlockPos pos, PotData data, int upgradeSlots, Container soil) {
         super(TYPE.get(), id, player, prepare(data, upgradeSlots, soil), NoopStorageWrapper.INSTANCE, -1, false);
         this.pos = pos;
         this.data = data;
+        Pot pot = Pot.of(player.level.getBlockEntity(pos));
+        this.hopper = pot != null && pot.isHopper();
+        this.textureNamespace = pot == null ? "botanypots" : pot.namespace();
+    }
+
+    boolean isHopper() {
+        return hopper;
+    }
+
+    /** The mod whose pot window textures this pot uses. */
+    String textureNamespace() {
+        return textureNamespace;
     }
 
     // Soil and seed have to be known while the super constructor is still adding slots.

@@ -16,6 +16,7 @@ interface Pot {
     void resetGrowth();
     Container container();
     int upgradeSlots();
+    String namespace();
     boolean isSoil(ItemStack stack);
     boolean isSeed(ItemStack stack);
 
