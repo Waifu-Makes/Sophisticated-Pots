@@ -9,9 +9,16 @@ final class PotTier {
 
     private static final int[] COLUMNS = {4, 5, 6, 7, 9, 12};
     private static final int[] ROWS = {3, 4, 5, 6, 6, 6};
-    private static final int[] EXTRA_PAIRS = {0, 0, 1, 2, 3, 0};
+    private static final int[] EXTRA_PAIRS = {0, 0, 1, 2, 3, 3};
+
+    /** As many as a barrel of the same material. */
+    private static final int[] UPGRADE_SLOTS = {1, 1, 2, 3, 4, 5};
 
     private PotTier() {}
+
+    static int upgradeSlots(int tier) {
+        return UPGRADE_SLOTS[tier];
+    }
 
     static int columns(int tier) {
         return COLUMNS[tier];

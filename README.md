@@ -39,13 +39,14 @@ smoker or blast furnace left and right, and above and below: gold ingots (Elite)
 Right-click a hopper pot (normal or Tiers) with each upgrade in turn. Craft one with a hopper in the
 middle and four of the metal around it (netherite: two netherite ingots and two diamonds).
 
-| Tier | Storage | Extra soil and seed pairs |
-|---|---|---|
-| Copper | 5 x 4 = 20 | 0 |
-| Iron | 6 x 5 = 30 | 1 |
-| Gold | 7 x 6 = 42 | 2 |
-| Diamond | 9 x 6 = 54 | 3 |
-| Netherite | 12 x 6 = 72 | 0 (plants in the diamond pairs are handed back) |
+| Tier | Storage | Upgrade slots | Extra soil and seed pairs |
+|---|---|---|---|
+| Copper | 5 x 4 = 20 | 1 | 0 |
+| Iron | 6 x 5 = 30 | 2 | 1 |
+| Gold | 7 x 6 = 42 | 3 | 2 |
+| Diamond | 9 x 6 = 54 | 4 | 3 |
+| Netherite | 12 x 6 = 72 | 5 | 3 |
 
+A pot that already has more upgrade slots (Tiers) keeps them.
 Each pair grows by itself. Only the pot's own plant is drawn in the world. The window scrolls when
 it is too tall for the GUI scale. Breaking the pot drops the tier upgrades and everything in it.

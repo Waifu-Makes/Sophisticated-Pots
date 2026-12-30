@@ -27,13 +27,13 @@
   "item.sophisticatedpots.creative_auto_blasting_upgrade.tooltip": "Botany pots only. Blasting 5 items at once from one fuel slot.",
   "item.sophisticatedpots.creative_auto_blasting_upgrade.tab": "Blast x5",
   "item.sophisticatedpots.copper_pot_upgrade": "Copper Pot Upgrade",
-  "item.sophisticatedpots.copper_pot_upgrade.tooltip": "Hopper pots. 20 slots.",
+  "item.sophisticatedpots.copper_pot_upgrade.tooltip": "Hopper pots. 20 slots, 1 upgrade slot.",
   "item.sophisticatedpots.iron_pot_upgrade": "Iron Pot Upgrade",
-  "item.sophisticatedpots.iron_pot_upgrade.tooltip": "Hopper pots with the copper upgrade. 30 slots, 1 extra plant.",
+  "item.sophisticatedpots.iron_pot_upgrade.tooltip": "Hopper pots with the copper upgrade. 30 slots, 2 upgrade slots, 1 extra plant.",
   "item.sophisticatedpots.gold_pot_upgrade": "Gold Pot Upgrade",
-  "item.sophisticatedpots.gold_pot_upgrade.tooltip": "Hopper pots with the iron upgrade. 42 slots, 2 extra plants.",
+  "item.sophisticatedpots.gold_pot_upgrade.tooltip": "Hopper pots with the iron upgrade. 42 slots, 3 upgrade slots, 2 extra plants.",
   "item.sophisticatedpots.diamond_pot_upgrade": "Diamond Pot Upgrade",
-  "item.sophisticatedpots.diamond_pot_upgrade.tooltip": "Hopper pots with the gold upgrade. 54 slots, 3 extra plants.",
+  "item.sophisticatedpots.diamond_pot_upgrade.tooltip": "Hopper pots with the gold upgrade. 54 slots, 4 upgrade slots, 3 extra plants.",
   "item.sophisticatedpots.netherite_pot_upgrade": "Netherite Pot Upgrade",
-  "item.sophisticatedpots.netherite_pot_upgrade.tooltip": "Hopper pots with the diamond upgrade. 72 slots, no extra plants."
+  "item.sophisticatedpots.netherite_pot_upgrade.tooltip": "Hopper pots with the diamond upgrade. 72 slots, 5 upgrade slots, 3 extra plants."
 }

@@ -61,7 +61,8 @@ final class PotStorage implements IStorageWrapper {
                 return 1;
             }
         };
-        upgradeHandler = new UpgradeHandler(upgradeSlots, this, data.contents, data::changed, this::invalidate) {
+        // A Tiers pot starts with more slots of its own; a tier never takes any away.
+        upgradeHandler = new UpgradeHandler(Math.max(upgradeSlots, PotTier.upgradeSlots(data.tier)), this, data.contents, data::changed, this::invalidate) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 return stack.isEmpty() || super.isItemValid(slot, stack) && Upgrades.accepts(stack);

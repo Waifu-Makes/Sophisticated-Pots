@@ -155,11 +155,6 @@ public class PotEvents {
             data.tier = tier;
             data.storage = null; // rebuilt with the new size
             data.waiting = null;
-            // Pairs the new tier has no room for go back to the player.
-            for (int slot = PotTier.extraPairs(tier) * 2; slot < data.plants.getContainerSize(); slot++) {
-                ItemStack removed = data.plants.removeItemNoUpdate(slot);
-                if (!removed.isEmpty()) ItemHandlerHelper.giveItemToPlayer(player, removed);
-            }
             if (!player.getAbilities().instabuild) held.shrink(1);
             data.changed();
             message(player, "Pot upgraded to " + PotTier.NAMES[tier]);
