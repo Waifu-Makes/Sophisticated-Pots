@@ -97,9 +97,9 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
                 slot.x = INPUT_X;
                 slot.y = plant.isSoil() ? SOIL_Y : SEED_Y;
             } else {
-                // Seed then soil, one pair to a row, in the panel under the upgrades.
-                slot.x = PANEL_X + 5 + (plant.isSoil() ? 18 : 0);
-                slot.y = panelTop() + 5 + plant.pair * 18;
+                // Pairs side by side under the upgrades, each seed above its soil.
+                slot.x = panelX() + 5 + plant.pair * 18;
+                slot.y = panelTop() + 5 + (plant.isSoil() ? 18 : 0);
             }
         }
     }
@@ -114,19 +114,24 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
         return (height - HEIGHT_WITHOUT_STORAGE_SLOTS) / 18 >= PotTier.rows(tier);
     }
 
-    private static final int PANEL_X = -44;
+    private int pairs() {
+        return 1 + PotTier.extraPairs(getMenu().tier());
+    }
+
+    /** Relative to the window, which the panel grows out of to the left. */
+    private int panelX() {
+        return -(pairs() * 18 + 8);
+    }
 
     private int panelTop() {
         return getUpgradeHeight() + 4;
     }
 
-    private int panelHeight() {
-        return (1 + PotTier.extraPairs(getMenu().tier())) * 18 + 8;
-    }
+    private static final int PANEL_HEIGHT = 2 * 18 + 8;
 
     Optional<Rect2i> getPlantPanelRectangle() {
         if (getMenu().tier() == 0) return Optional.empty();
-        return Optional.of(new Rect2i(leftPos + PANEL_X, topPos + panelTop(), -PANEL_X, panelHeight()));
+        return Optional.of(new Rect2i(leftPos + panelX(), topPos + panelTop(), -panelX(), PANEL_HEIGHT));
     }
 
     @Override
@@ -137,8 +142,8 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
         }
         super.drawInventoryBg(pose, x, y, texture);
         int top = y + panelTop();
-        PotPanel.drawTab(pose, x + PANEL_X, top, x + 3, top + panelHeight());
-        GuiHelper.renderSlotsBackground(pose, x + PANEL_X + 4, top + 4, 2, 1 + PotTier.extraPairs(getMenu().tier()));
+        PotPanel.drawTab(pose, x + panelX(), top, x + 3, top + PANEL_HEIGHT);
+        GuiHelper.renderSlotsBackground(pose, x + panelX() + 4, top + 4, pairs(), 2);
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
