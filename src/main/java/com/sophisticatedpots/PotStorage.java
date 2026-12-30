@@ -176,11 +176,17 @@ final class PotStorage implements IStorageWrapper {
         return renderInfo;
     }
 
+    /** Slots the player marked with Memory or No Sort. */
+    Set<Integer> markedSlots() {
+        Set<Integer> marked = new HashSet<>();
+        marked.addAll(settingsHandler.getTypeCategory(NoSortSettingsCategory.class).getNoSortSlots());
+        marked.addAll(settingsHandler.getTypeCategory(MemorySettingsCategory.class).getSlotIndexes());
+        return marked;
+    }
+
     @Override
     public void sort() {
-        Set<Integer> excluded = new HashSet<>();
-        excluded.addAll(settingsHandler.getTypeCategory(NoSortSettingsCategory.class).getNoSortSlots());
-        excluded.addAll(settingsHandler.getTypeCategory(MemorySettingsCategory.class).getSlotIndexes());
+        Set<Integer> excluded = markedSlots();
         excluded.addAll(getInventoryHandler().getNoSortSlots());
         InventorySorter.sortHandler(getInventoryHandler(), switch (sortBy) {
             case COUNT -> InventorySorter.BY_COUNT;

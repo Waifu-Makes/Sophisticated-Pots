@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 public class PotEvents {
     private static final int FIRST_OUTPUT = 2;
@@ -92,7 +93,9 @@ public class PotEvents {
                 .orElse(null);
         if (target == null) return;
         IItemHandler source = storage.getInventoryForInputOutput();
+        Set<Integer> kept = storage.markedSlots();
         for (int slot = 0; slot < source.getSlots(); slot++) {
+            if (kept.contains(slot)) continue; // marked slots are the pot's own stock
             ItemStack current = source.getStackInSlot(slot);
             if (current.isEmpty()) continue;
             ItemStack offered = source.extractItem(slot, current.getMaxStackSize(), true);
