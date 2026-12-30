@@ -11,7 +11,6 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeItemBase;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeType;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.AutoCookingUpgradeConfig;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.IAutoCookingUpgradeItem;
-import net.p3pp3rf1y.sophisticatedstorage.SophisticatedStorage;
 
 import java.util.Set;
 
@@ -34,7 +33,7 @@ class MultiCookingItem extends UpgradeItemBase<MultiCookingWrapper> implements I
     final int lanes;
 
     MultiCookingItem(CookingKind kind, int lanes) {
-        super(SophisticatedStorage.CREATIVE_TAB, ONE_EACH);
+        super(PotItems.TAB, ONE_EACH);
         this.kind = kind;
         this.lanes = lanes;
     }

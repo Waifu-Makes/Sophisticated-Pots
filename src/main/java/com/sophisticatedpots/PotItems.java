@@ -1,6 +1,9 @@
 package com.sophisticatedpots;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.registries.DeferredRegister;
@@ -13,6 +16,15 @@ import java.util.List;
 
 /** The pot's own upgrades: elite, ultra and creative auto smelting, smoking and blasting. */
 final class PotItems {
+    /** The mod's own page in the creative menu. */
+    static final CreativeModeTab TAB = new CreativeModeTab(SophisticatedPots.ID) {
+        @Override
+        public ItemStack makeIcon() {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(
+                    new ResourceLocation(SophisticatedPots.ID, "gold_pot_upgrade")));
+        }
+    };
+
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, SophisticatedPots.ID);
     private static final List<RegistryObject<MultiCookingItem>> COOKING = new ArrayList<>();

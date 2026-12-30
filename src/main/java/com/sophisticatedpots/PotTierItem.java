@@ -7,7 +7,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.p3pp3rf1y.sophisticatedstorage.SophisticatedStorage;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -17,7 +16,7 @@ class PotTierItem extends Item {
     final int tier;
 
     PotTierItem(int tier) {
-        super(new Item.Properties().tab(SophisticatedStorage.CREATIVE_TAB));
+        super(new Item.Properties().tab(PotItems.TAB));
         this.tier = tier;
     }
 
