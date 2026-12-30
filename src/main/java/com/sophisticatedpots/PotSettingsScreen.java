@@ -5,8 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.SettingsScreen;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageGuiHelper;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.Tab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ImageButton;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ItemButton;
@@ -16,6 +18,7 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.TextureBlitData;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.UV;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageBackgroundProperties;
 import net.p3pp3rf1y.sophisticatedcore.settings.SettingsContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.settings.SettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.settings.StorageSettingsTabControlBase;
@@ -43,22 +46,49 @@ public class PotSettingsScreen extends SettingsScreen {
 
     @Override
     protected void init() {
+        int tier = pot().tier();
+        if (tier > 0 && PotTier.width(tier) == 12) {
+            inventoryLabelX = 8 + background(tier).getPlayerInventoryXOffset();
+        }
         int labelX = inventoryLabelX;
         super.init();
         inventoryLabelX = labelX;
-        addRenderableWidget(PotScreen.recipeButton(leftPos, height));
+        if (tier == 0) addRenderableWidget(PotScreen.recipeButton(leftPos, height));
+    }
+
+    private static StorageBackgroundProperties background(int tier) {
+        if (PotTier.width(tier) == 12) {
+            return PotScreen.fits(tier)
+                    ? StorageBackgroundProperties.REGULAR_12_SLOT : StorageBackgroundProperties.WIDER_12_SLOT;
+        }
+        return PotScreen.fits(tier)
+                ? StorageBackgroundProperties.REGULAR_9_SLOT : StorageBackgroundProperties.WIDER_9_SLOT;
+    }
+
+    @Override
+    public int getSlotsOnLine() {
+        int tier = pot().tier();
+        return tier == 0 ? super.getSlotsOnLine() : PotTier.columns(tier);
     }
 
     // The next two run inside the super constructor, so they use only constants and the menu.
     @Override
     protected int getStorageInventoryHeight(int rows) {
-        return 166 - HEIGHT_WITHOUT_STORAGE_SLOTS;
+        return pot().tier() == 0 ? 166 - HEIGHT_WITHOUT_STORAGE_SLOTS : rows * 18;
     }
 
     @Override
     protected void updateStorageSlotsPositions() {
+        int tier = pot().tier();
+        if (tier > 0 && PotTier.width(tier) == 12) imageWidth = 12 * 18 + 14;
         for (int i = 0; i < getMenu().getNumberOfStorageInventorySlots(); i++) {
-            PotScreen.placeOutput(getMenu().getSlot(i), i);
+            Slot slot = getMenu().getSlot(i);
+            if (tier == 0) {
+                PotScreen.placeOutput(slot, i);
+            } else {
+                slot.x = 8 + PotScreen.gridOffset(tier) + i % PotTier.columns(tier) * 18;
+                slot.y = 18 + i / PotTier.columns(tier) * 18;
+            }
         }
     }
 
@@ -73,6 +103,17 @@ public class PotSettingsScreen extends SettingsScreen {
     /** The same picture as the pot window, without any counts. */
     @Override
     protected void renderBg(PoseStack pose, float partialTicks, int mouseX, int mouseY) {
+        int tier = pot().tier();
+        if (tier > 0) {
+            int rows = Math.min((imageHeight - HEIGHT_WITHOUT_STORAGE_SLOTS) / 18, PotTier.rows(tier));
+            StorageGuiHelper.renderStorageBackground(new Position(leftPos, topPos), pose,
+                    background(tier).getTextureName(), imageWidth, rows * 18);
+            if (PotScreen.fits(tier)) {
+                GuiHelper.renderSlotsBackground(pose, leftPos + 7 + PotScreen.gridOffset(tier), topPos + 17,
+                        PotTier.columns(tier), rows);
+            }
+            return;
+        }
         PotScreen.drawWindow(pose, pot().textureNamespace(), leftPos, topPos, imageWidth, imageHeight);
         itemRenderer.renderAndDecorateItem(pot().soil(), leftPos + PotScreen.INPUT_X, topPos + PotScreen.SOIL_Y);
         itemRenderer.renderAndDecorateItem(pot().seed(), leftPos + PotScreen.INPUT_X, topPos + PotScreen.SEED_Y);

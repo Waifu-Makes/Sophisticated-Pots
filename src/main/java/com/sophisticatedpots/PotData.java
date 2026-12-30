@@ -2,6 +2,9 @@ package com.sophisticatedpots;
 
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.Capability;
@@ -33,8 +36,21 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
     /** Players on the gear page; a hopper pot holds its items so there is something to mark. */
     int settingsViewers;
 
+    /** Hopper pot tier, see PotTier. */
+    int tier;
+    /** The tier pots' extra soil and seed slots: soil, seed, soil, seed... */
+    final SimpleContainer plants = new SimpleContainer(PotTier.MAX_EXTRA_PAIRS * 2);
+    final int[] growth = new int[PotTier.MAX_EXTRA_PAIRS];
+    /** The soil and seed each pair's growth belongs to. */
+    final String[] growing = {"", "", ""};
+
     PotData(BlockEntity owner) {
         this.owner = owner;
+        plants.addListener(container -> changed());
+    }
+
+    boolean isClientCopy() {
+        return owner == null;
     }
 
     private static boolean hasItems(CompoundTag contents, String key) {
@@ -42,7 +58,7 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
     }
 
     boolean hasUpgrades() {
-        return hasItems(contents, "upgradeInventory")
+        return tier > 0 || hasItems(contents, "upgradeInventory")
                 || legacy != null && !legacy.getList("upgrades", Tag.TAG_COMPOUND).isEmpty();
     }
 
@@ -71,6 +87,17 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
         CompoundTag tag = legacy == null ? new CompoundTag() : legacy.copy();
         tag.put("contents", contents.copy());
         tag.put("settings", settings.copy());
+        tag.putInt("tier", tier);
+        ListTag planted = new ListTag();
+        for (int slot = 0; slot < plants.getContainerSize(); slot++) {
+            if (plants.getItem(slot).isEmpty()) continue;
+            CompoundTag entry = plants.getItem(slot).save(new CompoundTag());
+            entry.putInt("Slot", slot);
+            planted.add(entry);
+        }
+        tag.put("plants", planted);
+        tag.putIntArray("growth", growth.clone());
+        for (int i = 0; i < growing.length; i++) tag.putString("growing" + i, growing[i]);
         return tag;
     }
 
@@ -80,6 +107,17 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
         settings = tag.getCompound("settings").copy();
         storage = null;
         legacy = null;
+        tier = Math.max(0, Math.min(PotTier.MAX, tag.getInt("tier")));
+        plants.clearContent();
+        for (Tag t : tag.getList("plants", Tag.TAG_COMPOUND)) {
+            CompoundTag entry = (CompoundTag) t;
+            plants.setItem(entry.getInt("Slot"), ItemStack.of(entry));
+        }
+        int[] saved = tag.getIntArray("growth");
+        for (int i = 0; i < growth.length; i++) {
+            growth[i] = i < saved.length ? saved[i] : 0;
+            growing[i] = tag.getString("growing" + i);
+        }
         if (tag.contains("upgrades") || tag.contains("stored")) {
             legacy = tag.copy();
             legacy.remove("contents");

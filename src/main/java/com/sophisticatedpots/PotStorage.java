@@ -30,9 +30,6 @@ import java.util.UUID;
 
 /** A pot seen as a Sophisticated storage, so Core runs its upgrades exactly as in a barrel. */
 final class PotStorage implements IStorageWrapper {
-    /** As many as a hopper pot's own output slots. */
-    static final int SLOTS = 12;
-
     private final PotData data;
     private final RenderInfo renderInfo;
     private final SettingsHandler settingsHandler;
@@ -93,7 +90,7 @@ final class PotStorage implements IStorageWrapper {
         slot = 0;
         for (Tag t : old.getList("stored", Tag.TAG_COMPOUND)) {
             ItemStack stack = ItemStack.of((CompoundTag) t);
-            if (stack.isEmpty() || slot >= SLOTS) continue;
+            if (stack.isEmpty() || slot >= getInventoryHandler().getSlots()) continue;
             stack.setCount(((CompoundTag) t).getInt("amount"));
             getInventoryHandler().setStackInSlot(slot++, stack);
         }
@@ -139,7 +136,7 @@ final class PotStorage implements IStorageWrapper {
     @Override
     public InventoryHandler getInventoryHandler() {
         if (inventoryHandler == null) {
-            inventoryHandler = new InventoryHandler(SLOTS, this, data.contents, data::changed,
+            inventoryHandler = new InventoryHandler(PotTier.slots(data.tier), this, data.contents, data::changed,
                     StackUpgradeItem.getInventorySlotLimit(this), Config.SERVER.stackUpgrade) {
                 @Override
                 protected boolean isAllowed(ItemStack stack) {
@@ -277,12 +274,13 @@ final class PotStorage implements IStorageWrapper {
 
     @Override
     public int getColumnsTaken() {
-        return 0;
+        // Narrows the window's rows to the tier's columns.
+        return data.tier > 0 ? PotTier.width(data.tier) - PotTier.columns(data.tier) : 0;
     }
 
     @Override
     public int getNumberOfSlotRows() {
-        return 2;
+        return data.tier > 0 ? PotTier.rows(data.tier) : 2;
     }
 
     @Override

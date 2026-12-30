@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.components.ImageButton;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -13,6 +14,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageBackgroundProperties;
+
+import java.util.Optional;
 
 /** Client only: the botany pot's own window, with Sophisticated's upgrade column and tabs around it. */
 public class PotScreen extends StorageScreenBase<PotMenu> {
@@ -36,7 +41,7 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(recipeButton(leftPos, height));
+        if (getMenu().tier() == 0) addRenderableWidget(recipeButton(leftPos, height));
     }
 
     /** The botany pot screen's recipe button, which does nothing there either. */
@@ -65,30 +70,84 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
     // The next two run inside the super constructor, so they use only constants and the menu.
     @Override
     protected int getStorageInventoryHeight(int rows) {
-        return HEIGHT - HEIGHT_WITHOUT_STORAGE_SLOTS;
+        return getMenu().tier() == 0 ? HEIGHT - HEIGHT_WITHOUT_STORAGE_SLOTS : rows * 18;
     }
 
     @Override
     protected void updateStorageSlotsPositions() {
+        int tier = getMenu().tier();
+        if (tier > 0 && PotTier.width(tier) == 12) {
+            // Sophisticated picks 9 wide up to 81 slots, which netherite's 6 rows of 12 is under.
+            storageBackgroundProperties = StorageBackgroundProperties.REGULAR_12_SLOT;
+            imageWidth = 12 * 18 + 14;
+        }
+        int offset = tier > 0 ? gridOffset(tier) : 0;
         for (int i = 0; i < getMenu().getNumberOfStorageInventorySlots(); i++) {
-            placeOutput(getMenu().getSlot(i), i);
+            Slot slot = getMenu().getSlot(i);
+            if (tier == 0) {
+                placeOutput(slot, i);
+            } else {
+                slot.x = 8 + offset + i % PotTier.columns(tier) * 18;
+                slot.y = 18 + i / PotTier.columns(tier) * 18;
+            }
         }
         for (Slot slot : getMenu().upgradeSlots) {
-            if (slot instanceof PotMenu.PotSlot) {
+            if (!(slot instanceof PotMenu.PotSlot plant)) continue;
+            if (tier == 0) {
                 slot.x = INPUT_X;
-                slot.y = slot.getContainerSlot() == 0 ? SOIL_Y : SEED_Y;
+                slot.y = plant.isSoil() ? SOIL_Y : SEED_Y;
+            } else {
+                // Seed then soil, one pair to a row, in the panel under the upgrades.
+                slot.x = PANEL_X + 5 + (plant.isSoil() ? 18 : 0);
+                slot.y = panelTop() + 5 + plant.pair * 18;
             }
         }
     }
 
+    /** Centres a narrow grid, unless it has to scroll. */
+    static int gridOffset(int tier) {
+        return fits(tier) ? (PotTier.width(tier) - PotTier.columns(tier)) * 9 : 0;
+    }
+
+    static boolean fits(int tier) {
+        int height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+        return (height - HEIGHT_WITHOUT_STORAGE_SLOTS) / 18 >= PotTier.rows(tier);
+    }
+
+    private static final int PANEL_X = -44;
+
+    private int panelTop() {
+        return getUpgradeHeight() + 4;
+    }
+
+    private int panelHeight() {
+        return (1 + PotTier.extraPairs(getMenu().tier())) * 18 + 8;
+    }
+
+    Optional<Rect2i> getPlantPanelRectangle() {
+        if (getMenu().tier() == 0) return Optional.empty();
+        return Optional.of(new Rect2i(leftPos + PANEL_X, topPos + panelTop(), -PANEL_X, panelHeight()));
+    }
+
     @Override
-    public void drawInventoryBg(PoseStack pose, int x, int y, ResourceLocation ignored) {
-        drawWindow(pose, getMenu().textureNamespace(), x, y, imageWidth, imageHeight);
+    public void drawInventoryBg(PoseStack pose, int x, int y, ResourceLocation texture) {
+        if (getMenu().tier() == 0) {
+            drawWindow(pose, getMenu().textureNamespace(), x, y, imageWidth, imageHeight);
+            return;
+        }
+        super.drawInventoryBg(pose, x, y, texture);
+        int top = y + panelTop();
+        PotPanel.drawTab(pose, x + PANEL_X, top, x + 3, top + panelHeight());
+        GuiHelper.renderSlotsBackground(pose, x + PANEL_X + 4, top + 4, 2, 1 + PotTier.extraPairs(getMenu().tier()));
+        RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
     @Override
     protected void drawSlotBg(PoseStack pose, int x, int y) {
-        // The window texture already has its slots.
+        int tier = getMenu().tier();
+        // The botany window texture already has its slots.
+        if (tier == 0) return;
+        GuiHelper.renderSlotsBackground(pose, x + 7 + gridOffset(tier), y + 17, PotTier.columns(tier), PotTier.rows(tier));
     }
 
     @Override

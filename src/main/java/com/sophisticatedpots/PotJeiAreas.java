@@ -19,6 +19,7 @@ final class PotJeiAreas {
                 List<Rect2i> areas = new ArrayList<>();
                 screen.getUpgradeSlotsRectangle().ifPresent(areas::add);
                 screen.getSortButtonsRectangle().ifPresent(areas::add);
+                screen.getPlantPanelRectangle().ifPresent(areas::add);
                 areas.addAll(screen.getUpgradeSettingsControl().getTabRectangles());
                 // With a tab open, claim everything right of the window so JEI's list steps aside.
                 if (screen.getMenu().getUpgradeContainers().values().stream().anyMatch(UpgradeContainerBase::isOpen)) {

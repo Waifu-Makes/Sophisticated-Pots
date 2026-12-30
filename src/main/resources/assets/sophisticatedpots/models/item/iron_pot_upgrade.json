@@ -1,0 +1,7 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "sophisticatedstorage:item/upgrade_base",
+    "layer1": "sophisticatedpots:item/iron_pot_upgrade"
+  }
+}

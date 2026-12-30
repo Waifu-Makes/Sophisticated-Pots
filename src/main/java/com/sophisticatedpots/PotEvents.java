@@ -8,7 +8,10 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HopperBlock;
@@ -63,7 +66,10 @@ public class PotEvents {
                 // Removed but the block is still a pot means the chunk unloaded.
                 if (level.isLoaded(pos) && !level.getBlockState(pos).is(be.getBlockState().getBlock())) {
                     Pot removed = Pot.of(be);
-                    if (removed != null) spill(level, pos, PotStorage.of(data, removed.upgradeSlots()));
+                    if (removed != null) {
+                        spill(level, pos, PotStorage.of(data, removed.upgradeSlots()));
+                        spillTier(level, pos, data);
+                    }
                 }
                 continue;
             }
@@ -81,6 +87,7 @@ public class PotEvents {
                         .forEach(upgrade -> upgrade.tick(null, level, pos));
                 if (level.getGameTime() % 10 == 0) {
                     takeFuelFromHoppers(level, pos, storage);
+                    growExtraPlants(pot, data, storage, 10);
                 }
                 // The upgraded storage replaces the pot's own output slots, so empty those into it.
                 collectOutputs(pot.container(), storage);
@@ -91,6 +98,71 @@ public class PotEvents {
                 // Last upgrade removed: hand the items back to the pot's own slots.
                 feedOutputs(pot.container(), data, storage);
             }
+        }
+    }
+
+    /** The tier pots' extra pairs grow here, each on its own clock. */
+    private void growExtraPlants(Pot pot, PotData data, PotStorage storage, int ticks) {
+        for (int pair = 0; pair < PotTier.extraPairs(data.tier); pair++) {
+            ItemStack soil = data.plants.getItem(pair * 2);
+            ItemStack seed = data.plants.getItem(pair * 2 + 1);
+            int needed = soil.isEmpty() || seed.isEmpty() ? -1 : pot.growthTicks(soil, seed);
+            String planted = needed < 0 ? "" : soil.getItem().getRegistryName() + "+" + seed.getItem().getRegistryName();
+            if (!planted.equals(data.growing[pair])) {
+                data.growing[pair] = planted;
+                data.growth[pair] = 0;
+            }
+            if (needed < 0) continue;
+            data.growth[pair] = Math.min(needed, data.growth[pair] + ticks);
+            if (data.growth[pair] >= needed && storage.hasRoom()) {
+                boolean any = false;
+                boolean stored = false;
+                for (ItemStack drop : pot.drops(random, seed)) {
+                    if (drop.isEmpty()) continue;
+                    any = true;
+                    ItemStack rest = ItemHandlerHelper.insertItemStacked(
+                            storage.getInventoryForInputOutput(), drop.copy(), false);
+                    stored |= rest.getCount() < drop.getCount();
+                }
+                if (stored || !any) data.growth[pair] = 0;
+            }
+            data.changed();
+        }
+    }
+
+    private void spillTier(Level level, BlockPos pos, PotData data) {
+        for (int slot = 0; slot < data.plants.getContainerSize(); slot++) {
+            Block.popResource(level, pos, data.plants.getItem(slot).copy());
+        }
+        for (int tier = 1; tier <= data.tier; tier++) {
+            Block.popResource(level, pos, new ItemStack(tierItem(tier)));
+        }
+    }
+
+    private static Item tierItem(int tier) {
+        return ForgeRegistries.ITEMS.getValue(
+                new ResourceLocation(SophisticatedPots.ID, PotTier.NAMES[tier] + "_pot_upgrade"));
+    }
+
+    private void applyTier(Player player, Pot pot, PotData data, ItemStack held, int tier) {
+        if (!pot.isHopper()) {
+            message(player, "Only hopper pots take tier upgrades");
+        } else if (data.tier >= tier) {
+            message(player, "This pot already has that tier");
+        } else if (data.tier < tier - 1) {
+            message(player, "Needs the " + PotTier.NAMES[tier - 1] + " upgrade first");
+        } else {
+            data.tier = tier;
+            data.storage = null; // rebuilt with the new size
+            data.waiting = null;
+            // Pairs the new tier has no room for go back to the player.
+            for (int slot = PotTier.extraPairs(tier) * 2; slot < data.plants.getContainerSize(); slot++) {
+                ItemStack removed = data.plants.removeItemNoUpdate(slot);
+                if (!removed.isEmpty()) ItemHandlerHelper.giveItemToPlayer(player, removed);
+            }
+            if (!player.getAbilities().instabuild) held.shrink(1);
+            data.changed();
+            message(player, "Pot upgraded to " + PotTier.NAMES[tier]);
         }
     }
 
@@ -258,6 +330,13 @@ public class PotEvents {
         if (data == null) return;
         Player player = event.getPlayer();
         ItemStack held = event.getItemStack();
+
+        if (held.getItem() instanceof PotTierItem tierItem) {
+            applyTier(player, pot, data, held, tierItem.tier);
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
 
         PotStorage storage = PotStorage.of(data, pot.upgradeSlots());
         if (Upgrades.accepts(held)) {

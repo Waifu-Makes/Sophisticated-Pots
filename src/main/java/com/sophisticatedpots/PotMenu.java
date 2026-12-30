@@ -35,14 +35,20 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
     private final PotData data;
     private final boolean hopper;
     private final String textureNamespace;
+    private final int tier;
 
     private PotMenu(int id, Player player, BlockPos pos, PotData data, int upgradeSlots, Container soil) {
         super(TYPE.get(), id, player, prepare(data, upgradeSlots, soil), NoopStorageWrapper.INSTANCE, -1, false);
         this.pos = pos;
         this.data = data;
+        this.tier = data.tier;
         Pot pot = Pot.of(player.level.getBlockEntity(pos));
         this.hopper = pot != null && pot.isHopper();
         this.textureNamespace = pot == null ? "botanypots" : pot.namespace();
+    }
+
+    int tier() {
+        return tier;
     }
 
     boolean isHopper() {
@@ -55,10 +61,14 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
     }
 
     // Soil and seed have to be known while the super constructor is still adding slots.
-    private static final ThreadLocal<Container> SOIL = new ThreadLocal<>();
+    private static final ThreadLocal<Planting> PLANTING = new ThreadLocal<>();
+
+    private record Planting(Container main, Container extra, int extraPairs) {}
 
     private static PotStorage prepare(PotData data, int upgradeSlots, Container soil) {
-        SOIL.set(soil);
+        // The client only mirrors the slots, so it gets an empty container of its own.
+        Container extra = data.isClientCopy() ? new SimpleContainer(data.plants.getContainerSize()) : data.plants;
+        PLANTING.set(new Planting(soil, extra, PotTier.extraPairs(data.tier)));
         return PotStorage.of(data, upgradeSlots);
     }
 
@@ -69,6 +79,7 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
             return new PotMenu(id, p, be.getBlockPos(), data, pot.upgradeSlots(), pot.container());
         }, be.getBlockState().getBlock().getName()), buffer -> {
             buffer.writeBlockPos(be.getBlockPos());
+            buffer.writeVarInt(data.tier);
             buffer.writeVarInt(pot.upgradeSlots());
             buffer.writeNbt(data.contents);
             buffer.writeNbt(data.settings);
@@ -77,27 +88,36 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
 
     private static PotMenu fromBuffer(int id, Inventory inventory, FriendlyByteBuf buffer) {
         BlockPos pos = buffer.readBlockPos();
+        int tier = buffer.readVarInt();
         int upgradeSlots = buffer.readVarInt();
         PotData copy = new PotData(null);
+        copy.tier = tier;
         copy.contents = buffer.readAnySizeNbt();
         copy.settings = buffer.readAnySizeNbt();
         return new PotMenu(id, inventory.player, pos, copy, upgradeSlots, new SimpleContainer(2));
     }
 
-    /** Soil (0) or seed (1). */
+    /** A soil (even slot) or seed (odd slot); pair 0 is the pot's own. */
     final class PotSlot extends Slot {
         private final Player viewer;
 
-        private PotSlot(Container container, int slot, Player viewer) {
+        final int pair;
+
+        private PotSlot(Container container, int slot, int pair, Player viewer) {
             super(container, slot, 8, 18 + slot * 18);
+            this.pair = pair;
             this.viewer = viewer;
+        }
+
+        boolean isSoil() {
+            return getContainerSlot() % 2 == 0;
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
             BlockEntity be = viewer.level.getBlockEntity(pos);
             Pot pot = be == null ? null : Pot.of(be);
-            return pot != null && (getContainerSlot() == 0 ? pot.isSoil(stack) : pot.isSeed(stack));
+            return pot != null && (isSoil() ? pot.isSoil(stack) : pot.isSeed(stack));
         }
 
         @Override
@@ -110,9 +130,13 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
     @Override
     protected void addUpgradeSettingsContainers(Player player) {
         if (upgradeSlots.stream().noneMatch(slot -> slot instanceof PotSlot)) {
-            Container soil = SOIL.get();
-            addUpgradeSlot(new PotSlot(soil, 0, player));
-            addUpgradeSlot(new PotSlot(soil, 1, player));
+            Planting planting = PLANTING.get();
+            addUpgradeSlot(new PotSlot(planting.main(), 0, 0, player));
+            addUpgradeSlot(new PotSlot(planting.main(), 1, 0, player));
+            for (int pair = 1; pair <= planting.extraPairs(); pair++) {
+                addUpgradeSlot(new PotSlot(planting.extra(), pair * 2 - 2, pair, player));
+                addUpgradeSlot(new PotSlot(planting.extra(), pair * 2 - 1, pair, player));
+            }
         }
         super.addUpgradeSettingsContainers(player);
     }
@@ -170,7 +194,7 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
     @Override
     public boolean stillValid(Player player) {
         BlockEntity be = player.level.getBlockEntity(pos);
-        return be != null && !be.isRemoved() && Pot.isPot(be)
+        return be != null && !be.isRemoved() && Pot.isPot(be) && data.tier == tier
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
 

@@ -23,6 +23,7 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
     private final BlockPos pos;
     private final PotData data;
     private final Player viewer;
+    private final int tier;
     /** Server only: the settings the client was last told about. */
     private CompoundTag sent;
     /** Client only: what the window shows besides the output slots. */
@@ -35,6 +36,7 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         this.pos = pos;
         this.data = data;
         this.viewer = player;
+        this.tier = data.tier;
         this.sent = data.settings.copy();
     }
 
@@ -48,6 +50,7 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
             return new PotSettingsMenu(id, p, be.getBlockPos(), data, pot.upgradeSlots());
         }, be.getBlockState().getBlock().getName()), buffer -> {
             buffer.writeBlockPos(be.getBlockPos());
+            buffer.writeVarInt(data.tier);
             buffer.writeVarInt(pot.upgradeSlots());
             buffer.writeNbt(data.contents);
             buffer.writeNbt(data.settings);
@@ -59,8 +62,10 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
 
     private static PotSettingsMenu fromBuffer(int id, Inventory inventory, FriendlyByteBuf buffer) {
         BlockPos pos = buffer.readBlockPos();
+        int tier = buffer.readVarInt();
         int upgradeSlots = buffer.readVarInt();
         PotData copy = new PotData(null);
+        copy.tier = tier;
         copy.contents = buffer.readAnySizeNbt();
         copy.settings = buffer.readAnySizeNbt();
         PotSettingsMenu menu = new PotSettingsMenu(id, inventory.player, pos, copy, upgradeSlots);
@@ -68,6 +73,10 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         menu.soil = buffer.readItem();
         menu.seed = buffer.readItem();
         return menu;
+    }
+
+    int tier() {
+        return tier;
     }
 
     String textureNamespace() {
@@ -108,7 +117,7 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
     @Override
     public boolean stillValid(Player player) {
         BlockEntity be = player.level.getBlockEntity(pos);
-        return be != null && !be.isRemoved() && Pot.isPot(be)
+        return be != null && !be.isRemoved() && Pot.isPot(be) && data.tier == tier
                 && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
 

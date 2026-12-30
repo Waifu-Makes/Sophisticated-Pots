@@ -41,7 +41,7 @@ public class PotPanel {
     }
 
     /** A tab growing out of the window's left edge, shaped like the one on Sophisticated storages. */
-    private static void drawTab(PoseStack pose, int left, int top, int right, int bottom) {
+    static void drawTab(PoseStack pose, int left, int top, int right, int bottom) {
         // Outline with clipped corners, then the face running into the window.
         GuiComponent.fill(pose, left + 2, top, right - 3, bottom, 0xFF000000);
         GuiComponent.fill(pose, left, top + 2, left + 2, bottom - 2, 0xFF000000);

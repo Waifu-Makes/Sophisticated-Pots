@@ -25,6 +25,13 @@ final class PotItems {
         }
     }
 
+    static {
+        for (int tier = 1; tier <= PotTier.MAX; tier++) {
+            int level = tier;
+            ITEMS.register(PotTier.NAMES[tier] + "_pot_upgrade", () -> new PotTierItem(level));
+        }
+    }
+
     private PotItems() {}
 
     private static void add(String tier, CookingKind kind, int lanes) {

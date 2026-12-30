@@ -61,44 +61,62 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
-    public void tooltip(List<Component> lines, ItemStack stack, int slot, boolean advanced) {
+    public void tooltip(List<Component> lines, ItemStack stack, int slot, ItemStack partner, boolean advanced) {
         Level level = pot.getLevel();
         BlockPos pos = pot.getBlockPos();
+        var soil = TieredBotanyPotHelper.findSoil(level, pos, pot, slot == 1 ? partner : stack);
+        var crop = TieredBotanyPotHelper.findCrop(level, pos, pot, slot == 0 ? partner : stack);
         if (slot == 0) {
-            if (!pot.isValidSoil(stack)) {
+            if (soil == null) {
                 lines.add(PotText.warning("invalid_soil"));
-                return;
-            }
-            var soil = TieredBotanyPotHelper.findSoil(level, pos, pot, stack);
-            if (soil == null) return;
-            if (pot.getCrop() == null) {
+            } else if (crop == null) {
                 lines.add(PotText.warning("missing_seed"));
-            } else if (!TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, pot.getCrop())) {
+            } else if (!TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) {
                 lines.add(PotText.warning("incorrect_soil"));
             } else {
-                lines.add(PotText.modifier(soil.getGrowthModifier(level, pos, pot, pot.getCrop())));
+                lines.add(PotText.modifier(soil.getGrowthModifier(level, pos, pot, crop)));
             }
         } else if (slot == 1) {
-            if (!pot.isValidSeed(stack)) lines.add(PotText.warning("invalid_seed"));
-            var crop = TieredBotanyPotHelper.findCrop(level, pos, pot, stack);
-            if (crop == null) return;
-            if (pot.getSoil() == null) {
+            if (crop == null) {
+                lines.add(PotText.warning("invalid_seed"));
+            } else if (soil == null) {
                 lines.add(PotText.warning("missing_soil"));
-            } else if (!TieredBotanyPotHelper.canCropGrow(level, pos, pot, pot.getSoil(), crop)) {
+            } else if (!TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) {
                 lines.add(PotText.warning("incorrect_seed"));
             }
         } else {
-            var soil = TieredBotanyPotHelper.findSoil(level, pos, pot, stack);
             if (soil != null) {
                 lines.add(PotText.item("soil_item"));
                 if (advanced) lines.add(PotText.id("soil_id", soil.getId()));
             }
-            var crop = TieredBotanyPotHelper.findCrop(level, pos, pot, stack);
             if (crop != null) {
                 lines.add(PotText.item("seed_item"));
                 if (advanced) lines.add(PotText.id("crop_id", crop.getId()));
             }
         }
+    }
+
+    @Override
+    public int growthTicks(ItemStack soilStack, ItemStack seed) {
+        Level level = pot.getLevel();
+        BlockPos pos = pot.getBlockPos();
+        var soil = TieredBotanyPotHelper.findSoil(level, pos, pot, soilStack);
+        var crop = TieredBotanyPotHelper.findCrop(level, pos, pot, seed);
+        if (soil == null || crop == null || !TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) return -1;
+        return TieredBotanyPotHelper.getRequiredGrowthTicks(level, pos, pot, crop, soil);
+    }
+
+    @Override
+    public List<ItemStack> drops(Random random, ItemStack seed) {
+        var crop = TieredBotanyPotHelper.findCrop(pot.getLevel(), pot.getBlockPos(), pot, seed);
+        List<ItemStack> result = new ArrayList<>();
+        if (crop == null) return result;
+        for (ItemStack stack : TieredBotanyPotHelper.generateDrop(random, pot.getLevel(), pot.getBlockPos(), pot, crop)) {
+            ItemStack copy = stack.copy();
+            copy.setCount(copy.getCount() * pot.tier.getMultiplier());
+            result.add(copy);
+        }
+        return result;
     }
 
     @Override

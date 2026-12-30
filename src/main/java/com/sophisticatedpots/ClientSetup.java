@@ -3,6 +3,7 @@ package com.sophisticatedpots;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -34,7 +35,15 @@ final class ClientSetup {
                 .map(Minecraft.getInstance().level::getBlockEntity).orElse(null);
         Pot pot = be == null ? null : Pot.of(be);
         if (pot == null) return;
-        int slot = hovered instanceof PotMenu.PotSlot ? hovered.getContainerSlot() : -1;
-        pot.tooltip(event.getToolTip(), event.getItemStack(), slot, event.getFlags().isAdvanced());
+        int slot = -1;
+        // The other half of the hovered pair; for anything else, the item itself.
+        ItemStack partner = event.getItemStack();
+        if (hovered instanceof PotMenu.PotSlot plant) {
+            slot = plant.isSoil() ? 0 : 1;
+            partner = screen.getMenu().upgradeSlots.stream()
+                    .filter(other -> other != plant && other instanceof PotMenu.PotSlot p && p.pair == plant.pair)
+                    .map(Slot::getItem).findFirst().orElse(ItemStack.EMPTY);
+        }
+        pot.tooltip(event.getToolTip(), event.getItemStack(), slot, partner, event.getFlags().isAdvanced());
     }
 }
