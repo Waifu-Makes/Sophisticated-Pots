@@ -1,5 +1,6 @@
 package com.sophisticatedpots;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,6 +20,8 @@ interface Pot {
     String namespace();
     boolean isSoil(ItemStack stack);
     boolean isSeed(ItemStack stack);
+    /** The lines Botany Pots adds to a tooltip in its own window: slot 0 soil, 1 seed, -1 any other. */
+    void tooltip(List<Component> lines, ItemStack stack, int slot, boolean advanced);
 
     static boolean isPot(BlockEntity be) {
         return of(be) != null;
