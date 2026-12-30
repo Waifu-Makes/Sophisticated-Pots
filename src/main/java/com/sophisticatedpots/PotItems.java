@@ -21,7 +21,7 @@ final class PotItems {
         @Override
         public ItemStack makeIcon() {
             return new ItemStack(ForgeRegistries.ITEMS.getValue(
-                    new ResourceLocation(SophisticatedPots.ID, "gold_pot_upgrade")));
+                    new ResourceLocation(SophisticatedPots.ID, "tab_icon")));
         }
     };
 
@@ -42,6 +42,11 @@ final class PotItems {
             int level = tier;
             ITEMS.register(PotTier.NAMES[tier] + "_pot_upgrade", () -> new PotTierItem(level));
         }
+    }
+
+    static {
+        // Only there to be drawn on the creative tab.
+        ITEMS.register("tab_icon", () -> new Item(new Item.Properties()));
     }
 
     private PotItems() {}

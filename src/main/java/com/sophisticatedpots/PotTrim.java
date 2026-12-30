@@ -74,10 +74,10 @@ public class PotTrim {
                 sides(i, 7);
                 // And inside.
                 if (i > 2 && i < 13) {
-                    alongX(i, 7, 3 + LIFT, 0.8f);
-                    alongX(i, 7, 13 - LIFT, 0.8f);
-                    alongZ(i, 7, 3 + LIFT, 0.6f);
-                    alongZ(i, 7, 13 - LIFT, 0.6f);
+                    alongX(i, 7, 3, 0.8f);
+                    alongX(i, 7, 13, 0.8f);
+                    alongZ(i, 7, 3, 0.6f);
+                    alongZ(i, 7, 13, 0.6f);
                 }
             }
             // The bottom corners: three pixels along and one more up.
@@ -91,14 +91,14 @@ public class PotTrim {
 
         /** The same pixel on all four outer walls. */
         private void sides(int i, int y) {
-            alongX(i, y, 2 - LIFT, 0.8f);
-            alongX(i, y, 14 + LIFT, 0.8f);
-            alongZ(i, y, 2 - LIFT, 0.6f);
-            alongZ(i, y, 14 + LIFT, 0.6f);
+            alongX(i, y, 2, 0.8f);
+            alongX(i, y, 14, 0.8f);
+            alongZ(i, y, 2, 0.6f);
+            alongZ(i, y, 14, 0.6f);
         }
 
         private void top(int x, int z) {
-            float y = 8 + LIFT;
+            float y = 8;
             quad(shade(x, z, 1), x, y, z, x, y, z + 1, x + 1, y, z + 1, x + 1, y, z);
         }
 
@@ -118,6 +118,22 @@ public class PotTrim {
             return face * (step == 0 ? 1 : step == 1 ? 0.9f : 1.08f);
         }
 
+        /**
+         * Lifts the pot's surfaces outwards. Faces that share an edge move it to the same place,
+         * so no line of pot shows between them.
+         */
+        private static float side(float pixel) {
+            if (pixel == 2) return 2 - LIFT;
+            if (pixel == 14) return 14 + LIFT;
+            if (pixel == 3) return 3 + LIFT;
+            if (pixel == 13) return 13 - LIFT;
+            return pixel;
+        }
+
+        private static float height(float pixel) {
+            return pixel == 8 ? 8 + LIFT : pixel;
+        }
+
         private void quad(float shade, float... corners) {
             Matrix4f matrix = pose.last().pose();
             Matrix3f normal = pose.last().normal();
@@ -126,7 +142,7 @@ public class PotTrim {
             int blue = Math.min(255, (int) ((colour & 255) * shade));
             for (int i = 0; i < 12; i += 3) {
                 // Always lit as if facing up; the shade above stands in for the direction.
-                buffer.vertex(matrix, corners[i] / 16, corners[i + 1] / 16, corners[i + 2] / 16)
+                buffer.vertex(matrix, side(corners[i]) / 16, height(corners[i + 1]) / 16, side(corners[i + 2]) / 16)
                         .color(red, green, blue, 255).uv(0.5f, 0.5f).overlayCoords(OverlayTexture.NO_OVERLAY)
                         .uv2(light).normal(normal, 0, 1, 0).endVertex();
             }
