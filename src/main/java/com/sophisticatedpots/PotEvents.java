@@ -22,6 +22,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
+import net.p3pp3rf1y.sophisticatedcore.api.IIOFilterUpgrade;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.ITickableUpgrade;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
@@ -131,9 +132,13 @@ public class PotEvents {
                 .orElse(null);
         if (target == null) return;
         IItemHandler source = storage.getInventoryForInputOutput();
-        Set<Integer> kept = storage.markedSlots();
+        // Memorised stock stays in the pot, unless an output filter says what may leave.
+        // No Sort only concerns sorting, as in a barrel.
+        boolean filtered = storage.getUpgradeHandler().getWrappersThatImplement(IIOFilterUpgrade.class).stream()
+                .anyMatch(upgrade -> upgrade.getOutputFilter().isPresent());
+        Set<Integer> kept = filtered ? Set.of() : storage.memorySlots();
         for (int slot = 0; slot < source.getSlots(); slot++) {
-            if (kept.contains(slot)) continue; // marked slots are the pot's own stock
+            if (kept.contains(slot)) continue;
             ItemStack current = source.getStackInSlot(slot);
             if (current.isEmpty()) continue;
             ItemStack offered = source.extractItem(slot, current.getMaxStackSize(), true);

@@ -2,6 +2,7 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "sophisticatedstorage:item/auto_smelting_upgrade",
-    "layer1": "sophisticatedpots:item/lanes_2"
+    "layer1": "sophisticatedpots:item/rim_elite",
+    "layer2": "sophisticatedpots:item/lanes_2"
   }
 }

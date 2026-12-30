@@ -48,6 +48,9 @@ class MultiCookingWrapper extends UpgradeWrapperBase<MultiCookingWrapper, MultiC
         recipes = upgradeItem.kind.recipes();
         AutoCookingUpgradeConfig config = upgradeItem.getAutoCookingUpgradeConfig();
         inputFilter = new FilterLogic(upgrade, saveHandler, config.inputFilterSlots.get(), this::hasRecipe, "inputFilter");
+        // An empty filter smelts everything; listing items narrows it to those.
+        inputFilter.setAllowByDefault(true);
+        inputFilter.setEmptyAllowListMatchesEverything();
         fuelFilter = new FilterLogic(upgrade, saveHandler, config.fuelFilterSlots.get(),
                 s -> ForgeHooks.getBurnTime(s, recipes) > 0, "fuelFilter");
         fuelFilter.setAllowByDefault(true);

@@ -176,6 +176,10 @@ final class PotStorage implements IStorageWrapper {
         return renderInfo;
     }
 
+    Set<Integer> memorySlots() {
+        return settingsHandler.getTypeCategory(MemorySettingsCategory.class).getSlotIndexes();
+    }
+
     /** Slots the player marked with Memory or No Sort. */
     Set<Integer> markedSlots() {
         Set<Integer> marked = new HashSet<>();
