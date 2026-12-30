@@ -46,6 +46,11 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public BlockEntity blockEntity() {
+        return pot;
+    }
+
+    @Override
     public Container container() {
         return pot.getInventory();
     }

@@ -16,6 +16,7 @@ interface Pot {
     List<ItemStack> drops(Random random);
     void resetGrowth();
     Container container();
+    BlockEntity blockEntity();
     int upgradeSlots();
     String namespace();
     boolean isSoil(ItemStack stack);

@@ -17,6 +17,7 @@ final class ClientSetup {
 
     static void register(IEventBus modBus) {
         MinecraftForge.EVENT_BUS.register(new PotPanel());
+        MinecraftForge.EVENT_BUS.register(new PotTrim());
         MinecraftForge.EVENT_BUS.addListener(ClientSetup::potTooltip);
         modBus.addListener((FMLClientSetupEvent event) ->
                 event.enqueueWork(() -> {

@@ -34,9 +34,10 @@ Recipe: the tier below in the middle (Elite starts from Storage's auto upgrade),
 smoker or blast furnace left and right, and above and below: gold ingots (Elite), diamonds
 (Ultra) or netherite scrap (Creative).
 
-## Hopper pot tiers
+## Pot tiers
 
-Right-click a hopper pot (normal or Tiers) with each upgrade in turn. Craft one with a hopper in the
+Right-click any botany pot (normal or Tiers) with each upgrade in turn. Only hopper pots push items
+out. An upgraded pot shows its tier colour on the rim and bottom corners. Craft one with a hopper in the
 middle and four of the metal around it (netherite: two netherite ingots and two diamonds).
 
 | Tier | Storage | Upgrade slots | Extra soil and seed pairs |

@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -31,6 +32,11 @@ record NormalPot(BlockEntityBotanyPot pot) implements Pot {
     @Override
     public void resetGrowth() {
         pot.resetGrowth();
+    }
+
+    @Override
+    public BlockEntity blockEntity() {
+        return pot;
     }
 
     @Override

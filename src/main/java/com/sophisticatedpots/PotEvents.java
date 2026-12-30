@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HopperBlock;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -69,6 +71,7 @@ public class PotEvents {
                     if (removed != null) {
                         spill(level, pos, PotStorage.of(data, removed.upgradeSlots()));
                         spillTier(level, pos, data);
+                        if (data.tier > 0) Net.send(level.getChunkAt(pos), new Net.Tier(pos, 0));
                     }
                 }
                 continue;
@@ -145,9 +148,7 @@ public class PotEvents {
     }
 
     private void applyTier(Player player, Pot pot, PotData data, ItemStack held, int tier) {
-        if (!pot.isHopper()) {
-            message(player, "Only hopper pots take tier upgrades");
-        } else if (data.tier >= tier) {
+        if (data.tier >= tier) {
             message(player, "This pot already has that tier");
         } else if (data.tier < tier - 1) {
             message(player, "Needs the " + PotTier.NAMES[tier - 1] + " upgrade first");
@@ -157,6 +158,8 @@ public class PotEvents {
             data.waiting = null;
             if (!player.getAbilities().instabuild) held.shrink(1);
             data.changed();
+            BlockEntity be = pot.blockEntity();
+            Net.send(be.getLevel().getChunkAt(be.getBlockPos()), new Net.Tier(be.getBlockPos(), tier));
             message(player, "Pot upgraded to " + PotTier.NAMES[tier]);
         }
     }
@@ -381,6 +384,17 @@ public class PotEvents {
 
     private static void message(Player player, String text) {
         player.displayClientMessage(new TextComponent(text), true);
+    }
+
+    /** A player coming into view of a chunk is told which of its pots are upgraded. */
+    @SubscribeEvent
+    public void onChunkWatch(ChunkWatchEvent.Watch event) {
+        PotData.ACTIVE.forEach((be, data) -> {
+            if (data.tier > 0 && be.getLevel() == event.getWorld() && !be.isRemoved()
+                    && new ChunkPos(be.getBlockPos()).equals(event.getPos())) {
+                Net.send(event.getPlayer(), new Net.Tier(be.getBlockPos(), data.tier));
+            }
+        });
     }
 
     @SubscribeEvent
