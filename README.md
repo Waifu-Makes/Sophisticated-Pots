@@ -20,5 +20,5 @@ versions), from Sophisticated Storage only. They work as they do in a barrel. Co
 their fuel in their own tab.
 
 The gear tab opens the same settings page as a barrel. A hopper pot never pushes out slots marked
-Memory or No Sort. The page has storage settings, no-sort slots, slot memory
+Memory or No Sort, and pauses pushing while the page is open. The page has storage settings, no-sort slots, slot memory
 and item display (a pot shows no item on top, so that last one has no visible effect).

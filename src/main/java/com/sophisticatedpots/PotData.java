@@ -30,6 +30,8 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
     /** A harvest that found no slot willing to take it; kept so it is not rolled again. */
     java.util.List<net.minecraft.world.item.ItemStack> waiting;
     int viewers;
+    /** Players on the gear page; a hopper pot holds its items so there is something to mark. */
+    int settingsViewers;
 
     PotData(BlockEntity owner) {
         this.owner = owner;

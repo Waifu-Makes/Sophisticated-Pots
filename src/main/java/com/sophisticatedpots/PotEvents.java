@@ -75,7 +75,7 @@ public class PotEvents {
                         .forEach(upgrade -> upgrade.tick(null, level, pos));
                 // The upgraded storage replaces the pot's own output slots, so empty those into it.
                 collectOutputs(pot.container(), storage);
-                if (pot.isHopper() && level.getGameTime() % 20 == 0) {
+                if (pot.isHopper() && data.settingsViewers <= 0 && level.getGameTime() % 20 == 0) {
                     exportBelow(level, pos, storage);
                 }
             } else if (data.viewers <= 0) {

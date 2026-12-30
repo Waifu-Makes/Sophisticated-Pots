@@ -1,6 +1,7 @@
 package com.sophisticatedpots;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -21,6 +22,9 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
 
     private final BlockPos pos;
     private final PotData data;
+    private final Player viewer;
+    /** Server only: the settings the client was last told about. */
+    private CompoundTag sent;
     /** Client only: what the window shows besides the output slots. */
     private String textureNamespace = "";
     private ItemStack soil = ItemStack.EMPTY;
@@ -30,6 +34,8 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         super(TYPE.get(), id, player, PotStorage.of(data, upgradeSlots));
         this.pos = pos;
         this.data = data;
+        this.viewer = player;
+        this.sent = data.settings.copy();
     }
 
     /** Makes sure the menu type above is registered in time. */
@@ -38,6 +44,7 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
     static void open(ServerPlayer player, BlockEntity be, Pot pot, PotData data) {
         NetworkHooks.openGui(player, new SimpleMenuProvider((id, inventory, p) -> {
             data.viewers++;
+            data.settingsViewers++;
             return new PotSettingsMenu(id, p, be.getBlockPos(), data, pot.upgradeSlots());
         }, be.getBlockState().getBlock().getName()), buffer -> {
             buffer.writeBlockPos(be.getBlockPos());
@@ -80,8 +87,23 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         return pos;
     }
 
+    // The page works on a copy of the settings, so the server has to send every change.
     @Override
-    public void detectSettingsChangeAndReload() {}
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (viewer instanceof ServerPlayer player && !data.settings.equals(sent)) {
+            sent = data.settings.copy();
+            Net.send(player, new Net.Settings(containerId, sent));
+        }
+    }
+
+    /** Runs on the client before each frame. */
+    @Override
+    public void detectSettingsChangeAndReload() {
+        if (Net.settingsMenu != containerId) return;
+        Net.settingsMenu = -1;
+        getStorageWrapper().getSettingsHandler().reloadFrom(Net.settings);
+    }
 
     @Override
     public boolean stillValid(Player player) {
@@ -93,6 +115,8 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (!player.level.isClientSide) data.viewers--;
+        if (player.level.isClientSide) return;
+        data.viewers--;
+        data.settingsViewers--;
     }
 }
