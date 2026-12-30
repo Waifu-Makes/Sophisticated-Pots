@@ -1,0 +1,32 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "sophisticatedcore"
+    },
+    {
+      "type": "forge:mod_loaded",
+      "modid": "sophisticatedstorage"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " M ",
+    "FUF",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:gold_ingot"
+    },
+    "F": {
+      "item": "minecraft:smoker"
+    },
+    "U": {
+      "item": "sophisticatedstorage:auto_smoking_upgrade"
+    }
+  },
+  "result": {
+    "item": "sophisticatedpots:elite_auto_smoking_upgrade"
+  }
+}

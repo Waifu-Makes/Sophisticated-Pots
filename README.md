@@ -22,3 +22,13 @@ their fuel in their own tab.
 The gear tab opens the same settings page as a barrel. A hopper pot never pushes out slots marked
 Memory or No Sort, and pauses pushing while the page is open. The page has storage settings, no-sort slots, slot memory
 and item display (a pot shows no item on top, so that last one has no visible effect).
+
+## Multi-lane furnace upgrades
+
+Elite (2 lanes), Ultra (3) and Creative (5) versions of Sophisticated Storage's auto-smelting,
+auto-smoking and auto-blasting upgrades. They fit any botany pot, but not barrels or chests.
+All lanes share one fuel slot. A vanilla hopper pointing into the pot (side or top) fills it.
+
+Recipe: the tier below in the middle (Elite starts from Storage's auto upgrade), a furnace,
+smoker or blast furnace left and right, and above and below: gold ingots (Elite), diamonds
+(Ultra) or netherite scrap (Creative).

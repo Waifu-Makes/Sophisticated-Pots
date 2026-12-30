@@ -11,6 +11,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -22,6 +25,8 @@ import net.minecraftforge.items.ItemHandlerHelper;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.ITickableUpgrade;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.UpgradeHandler;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.CookingLogic;
+import net.p3pp3rf1y.sophisticatedcore.upgrades.cooking.ICookingUpgrade;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -73,6 +78,9 @@ public class PotEvents {
                 BlockPos pos = be.getBlockPos();
                 storage.getUpgradeHandler().getWrappersThatImplement(ITickableUpgrade.class)
                         .forEach(upgrade -> upgrade.tick(null, level, pos));
+                if (level.getGameTime() % 10 == 0) {
+                    takeFuelFromHoppers(level, pos, storage);
+                }
                 // The upgraded storage replaces the pot's own output slots, so empty those into it.
                 collectOutputs(pot.container(), storage);
                 if (pot.isHopper() && data.settingsViewers <= 0 && level.getGameTime() % 20 == 0) {
@@ -81,6 +89,36 @@ public class PotEvents {
             } else if (data.viewers <= 0) {
                 // Last upgrade removed: hand the items back to the pot's own slots.
                 feedOutputs(pot.container(), data, storage);
+            }
+        }
+    }
+
+    /** A vanilla hopper pointing into the pot fills the furnace upgrades' fuel slots. */
+    private void takeFuelFromHoppers(Level level, BlockPos pos, PotStorage storage) {
+        UpgradeHandler upgrades = storage.getUpgradeHandler();
+        for (Direction side : Direction.values()) {
+            if (side == Direction.DOWN) continue;
+            if (!(level.getBlockEntity(pos.relative(side)) instanceof HopperBlockEntity hopper)) continue;
+            BlockState state = hopper.getBlockState();
+            if (state.getValue(HopperBlock.FACING) != side.getOpposite() || !state.getValue(HopperBlock.ENABLED)) {
+                continue;
+            }
+            upgrades.getWrappersThatImplement(MultiCookingWrapper.class)
+                    .forEach(upgrade -> drain(hopper, upgrade.fuel(), 0));
+            upgrades.getWrappersThatImplement(ICookingUpgrade.class).forEach(upgrade ->
+                    drain(hopper, upgrade.getCookingLogic().getCookingInventory(), CookingLogic.FUEL_SLOT));
+        }
+    }
+
+    /** Moves what the fuel slot will take; it refuses anything that does not burn. */
+    private static void drain(HopperBlockEntity hopper, IItemHandler target, int targetSlot) {
+        for (int slot = 0; slot < hopper.getContainerSize(); slot++) {
+            ItemStack offered = hopper.getItem(slot);
+            if (offered.isEmpty()) continue;
+            int moved = offered.getCount() - target.insertItem(targetSlot, offered.copy(), false).getCount();
+            if (moved > 0) {
+                hopper.removeItem(slot, moved);
+                hopper.setChanged();
             }
         }
     }

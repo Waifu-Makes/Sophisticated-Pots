@@ -27,6 +27,7 @@ public class SophisticatedPots {
         if (ModList.get().isLoaded("sophisticatedcore") && ModList.get().isLoaded("sophisticatedstorage")) {
             Net.register();
             PotSettingsMenu.init();
+            PotItems.register(FMLJavaModLoadingContext.get().getModEventBus());
             PotMenu.MENUS.register(FMLJavaModLoadingContext.get().getModEventBus());
             MinecraftForge.EVENT_BUS.register(new PotEvents());
             if (FMLEnvironment.dist.isClient()) {

@@ -1,0 +1,40 @@
+package com.sophisticatedpots;
+
+import net.minecraft.world.item.Item;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerRegistry;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The pot's own upgrades: elite, ultra and creative auto smelting, smoking and blasting. */
+final class PotItems {
+    private static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, SophisticatedPots.ID);
+    private static final List<RegistryObject<MultiCookingItem>> COOKING = new ArrayList<>();
+
+    static {
+        for (CookingKind kind : CookingKind.values()) {
+            add("elite", kind, 2);
+            add("ultra", kind, 3);
+            add("creative", kind, 5);
+        }
+    }
+
+    private PotItems() {}
+
+    private static void add(String tier, CookingKind kind, int lanes) {
+        String name = tier + "_auto_" + kind.name().toLowerCase(java.util.Locale.ROOT) + "_upgrade";
+        COOKING.add(ITEMS.register(name, () -> new MultiCookingItem(kind, lanes)));
+    }
+
+    static void register(IEventBus modBus) {
+        ITEMS.register(modBus);
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+                COOKING.forEach(item -> UpgradeContainerRegistry.register(item.getId(), MultiCookingContainer.TYPE))));
+    }
+}

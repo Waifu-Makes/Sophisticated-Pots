@@ -16,6 +16,7 @@ final class Upgrades {
     /** Sophisticated Storage's stack, filter, void, compacting and cooking upgrades. */
     static boolean accepts(ItemStack stack) {
         Item item = stack.getItem();
+        if (item instanceof MultiCookingItem) return true;
         if (item.getRegistryName() == null
                 || !item.getRegistryName().getNamespace().equals("sophisticatedstorage")) {
             return false;
