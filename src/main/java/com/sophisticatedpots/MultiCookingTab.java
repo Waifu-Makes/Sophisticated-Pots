@@ -102,9 +102,7 @@ class MultiCookingTab extends UpgradeSettingsTab<MultiCookingContainer> {
         }
 
         @Override
-        public void render(PoseStack pose, int mouseX, int mouseY, float partialTicks) {
-            renderBg(pose, Minecraft.getInstance(), mouseX, mouseY);
-        }
+        protected void renderWidget(PoseStack pose, int mouseX, int mouseY, float partialTicks) {}
 
         @Override
         public void updateNarration(NarrationElementOutput output) {}
