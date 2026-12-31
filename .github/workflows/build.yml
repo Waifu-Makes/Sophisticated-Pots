@@ -27,8 +27,8 @@ jobs:
           path: build/libs/*.jar
       - name: Build Pipez for the test
         run: |
-          git clone --depth 1 -b outdated/1.18.2 https://github.com/henkelmax/pipez.git pipez-src
-          cd pipez-src && chmod +x gradlew && ./gradlew build --no-daemon -q
+          git clone --depth 1 -b outdated/1.18.2 https://github.com/henkelmax/pipez.git /tmp/pipez-src
+          cd /tmp/pipez-src && touch settings.gradle && chmod +x gradlew && ./gradlew build --no-daemon -q
           ls build/libs
       - name: Pipe test on a real server
         run: python3 ci/server-test.py

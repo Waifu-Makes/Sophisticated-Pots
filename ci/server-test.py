@@ -18,7 +18,7 @@ subprocess.run(["java", "-jar", "installer.jar", "--installServer"], cwd="server
 for jar in glob.glob("libs/*.jar") + glob.glob("build/libs/*.jar"):
     shutil.copy(jar, "server/mods/")
 # Built from source by the workflow: there is no scriptable download of a 1.18.2 build.
-built = [j for j in glob.glob("pipez-src/build/libs/*.jar") if not re.search("sources|javadoc|dev|api", j)]
+built = [j for j in glob.glob("/tmp/pipez-src/build/libs/*.jar") if not re.search("sources|javadoc|dev|api", j)]
 print("Pipez jar:", built)
 shutil.copy(max(built, key=os.path.getsize), "server/mods/pipez.jar")
 open("server/eula.txt", "w").write("eula=true\n")
