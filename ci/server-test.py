@@ -17,21 +17,16 @@ subprocess.run(["java", "-jar", "installer.jar", "--installServer"], cwd="server
                stdout=subprocess.DEVNULL)
 for jar in glob.glob("libs/*.jar") + glob.glob("build/libs/*.jar"):
     shutil.copy(jar, "server/mods/")
-def api(path, **params):
-    url = "https://api.modrinth.com/v2/" + path + ("?" + urllib.parse.urlencode(params) if params else "")
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA)) as response:
-        return json.load(response)
-
-versions = []
-for hit in api("search", query="pipez", limit=5)["hits"]:
-    if hit["title"].lower() == "pipez":
-        every = api(f"project/{hit['project_id']}/version")
-        versions = [v for v in every if "1.18.2" in v["game_versions"] and "forge" in v["loaders"]]
-        print("Pipez project", hit["project_id"], "versions for 1.18.2:", len(versions),
-              "all:", sorted({g for v in every for g in v["game_versions"]})[:12])
-if not versions:
-    sys.exit("No Pipez build for 1.18.2 on Modrinth")
-pipez = versions[0]["files"][0]["url"]
+# Modrinth has no 1.18.2 build, so take CurseForge's file through CurseMaven.
+with urllib.request.urlopen(urllib.request.Request(
+        "https://api.cfwidget.com/minecraft/mc-mods/pipez?version=1.18.2", headers=UA)) as response:
+    project = json.load(response)
+file = project["download"]
+if "1.18.2" not in file["versions"]:
+    file = next(f for f in project["files"] if "1.18.2" in f["versions"] and "Fabric" not in f["versions"])
+print("Pipez file:", file["id"], file["name"])
+slug = f"pipez-{project['id']}"
+pipez = f"https://cursemaven.com/curse/maven/{slug}/{file['id']}/{slug}-{file['id']}.jar"
 fetch(pipez, "server/mods/pipez.jar")
 open("server/eula.txt", "w").write("eula=true\n")
 open("server/server.properties", "w").write("level-type=flat\nonline-mode=false\nspawn-protection=0\n")
