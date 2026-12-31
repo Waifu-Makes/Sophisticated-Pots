@@ -83,7 +83,23 @@ for number, (name, (block, data)) in enumerate(SOURCES.items()):
     send(f"setblock 1 10 {z} pipez:item_pipe[up=true,east=true,has_data=true]"
          "{ExtractingSides:[0b,1b,0b,0b,0b,0b],DisconnectedSides:[0b,0b,0b,0b,0b,0b]}")
     send(f"setblock 2 10 {z} pipez:item_pipe[west=true,east=true]")
+send('setblock 1 11 13 minecraft:chest{Items:[{Slot:0b,id:"minecraft:coal",Count:32b}]}')
+send("setblock 3 10 13 minecraft:chest")
+send("setblock 2 10 13 pipez:item_pipe[west=true,east=true]")
+send("setblock 1 10 13 pipez:item_pipe[up=true,east=true,has_data=true]"
+     "{ExtractingSides:[0b,1b,0b,0b,0b,0b],DisconnectedSides:[0b,0b,0b,0b,0b,0b]}")
+send("time query gametime")
 time.sleep(30)
+send("time query gametime")
+for z in (1, 13):
+    send(f"execute if block 1 10 {z} pipez:item_pipe[up=true,east=true,has_data=true]")
+    send(f"execute if block 2 10 {z} pipez:item_pipe[west=true,east=true]")
+for x, y in ((1, 11), (3, 10)):
+    send(f"data get block {x} {y} 13")
+    line = wait_for(rf"{x}, {y}, 13 has the following block data", 30)
+    print(f"\n=== control chest at {x} {y}\n{line.split('block data: ', 1)[-1]}")
+print("=== checks")
+print("\n".join(l for l in log if re.search("The time is|Test passed|Test failed", l)))
 for number, name in enumerate(SOURCES):
     z = number * 3 + 1
     for label, x, y in (("source", 1, 11), ("pipe", 1, 10), ("smelter", 3, 10)):
