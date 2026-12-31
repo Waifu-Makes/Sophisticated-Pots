@@ -109,6 +109,18 @@ for number, name in enumerate(LINES):
     print(f"=== {name}\n    source: {source}\n    target: {target}")
 send("stop")
 server.wait(120)
+print("=== who answers getCapability")
+import zipfile
+for jar in glob.glob("libs/bookshelf*.jar") + glob.glob("libs/botanypots*.jar"):
+    for name in zipfile.ZipFile(jar).namelist():
+        if not name.endswith(".class"):
+            continue
+        out = subprocess.run(["javap", "-p", "-c", "-cp", jar, name[:-6]], capture_output=True, text=True).stdout
+        if "getCapability" in out or "Mixin" in name:
+            print(jar, name)
+            for l in out.splitlines():
+                if re.search(r"class |getCapability\(|createUnSidedHandler|new ", l) and "Mixin" not in name:
+                    print("     ", l.strip()[:200])
 print("=== trace")
 for line in open("server/logs/latest.log", errors="replace"):
     if "SPPIPE" in line or "Exception" in line:
