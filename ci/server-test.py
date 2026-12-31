@@ -66,47 +66,52 @@ HOPPER = "botanypots:terracotta_hopper_botany_pot"
 NORMAL = "botanypots:terracotta_botany_pot"
 SMELTER = pot_data(["sophisticatedstorage:auto_smelting_upgrade"], [("minecraft:raw_iron", 16)])
 STORE = ["sophisticatedstorage:stack_upgrade_tier_1"]
-SOURCES = {
-    "upgraded hopper pot": (HOPPER, pot_data(STORE, [("minecraft:coal", 32)])),
-    "upgraded normal pot": (NORMAL, pot_data(STORE, [("minecraft:coal", 32)])),
-    "plain hopper pot": (HOPPER, 'Inventory:{Items:[{Slot:2b,id:"minecraft:coal",Count:32b}]}'),
-    "upgraded Tiers pot": ("botanypotstiers:elite_terracotta_hopper_botany_pot",
-                           pot_data(STORE, [("minecraft:coal", 32)])),
+def chest(stored=""):
+    return ("minecraft:chest", stored)
+
+COAL = 'Items:[{Slot:0b,id:"minecraft:coal",Count:32b}]'
+SMELT = (HOPPER, SMELTER)
+PLAIN = (HOPPER, 'Inventory:{Items:[{Slot:2b,id:"minecraft:coal",Count:32b}]}')
+UPGRADED = (HOPPER, pot_data(STORE, [("minecraft:coal", 32)]))
+LINES = {
+    "chest to chest": (chest(COAL), chest()),
+    "chest to smelting pot": (chest(COAL), SMELT),
+    "plain hopper pot to chest": (PLAIN, chest()),
+    "upgraded hopper pot to chest": (UPGRADED, chest()),
+    "plain hopper pot to smelting pot": (PLAIN, SMELT),
+    "upgraded hopper pot to smelting pot": (UPGRADED, SMELT),
+    "upgraded normal pot to smelting pot": ((NORMAL, pot_data(STORE, [("minecraft:coal", 32)])), SMELT),
+    "upgraded Tiers pot to smelting pot": (("botanypotstiers:elite_terracotta_hopper_botany_pot",
+                                            pot_data(STORE, [("minecraft:coal", 32)])), SMELT),
 }
 send("gamerule doMobSpawning false")
 send("forceload add 0 0 15 40")
-for number, (name, (block, data)) in enumerate(SOURCES.items()):
+for number, (source, target) in enumerate(LINES.values()):
     z = number * 3 + 1
-    # Source above the first pipe, the pipes running sideways into the smelting pot's west side.
-    send(f"setblock 1 11 {z} {block}{{{data}}}")
-    send(f"setblock 3 10 {z} {HOPPER}{{{SMELTER}}}")
+    # Source above the first pipe, the pipes running sideways into the target's west side.
+    send(f"setblock 1 11 {z} {source[0]}{{{source[1]}}}")
+    send(f"setblock 3 10 {z} {target[0]}{{{target[1]}}}")
+    send(f"setblock 2 10 {z} pipez:item_pipe[west=true,east=true]")
     send(f"setblock 1 10 {z} pipez:item_pipe[up=true,east=true,has_data=true]"
          "{ExtractingSides:[0b,1b,0b,0b,0b,0b],DisconnectedSides:[0b,0b,0b,0b,0b,0b]}")
-    send(f"setblock 2 10 {z} pipez:item_pipe[west=true,east=true]")
-send('setblock 1 11 13 minecraft:chest{Items:[{Slot:0b,id:"minecraft:coal",Count:32b}]}')
-send("setblock 3 10 13 minecraft:chest")
-send("setblock 2 10 13 pipez:item_pipe[west=true,east=true]")
-send("setblock 1 10 13 pipez:item_pipe[up=true,east=true,has_data=true]"
-     "{ExtractingSides:[0b,1b,0b,0b,0b,0b],DisconnectedSides:[0b,0b,0b,0b,0b,0b]}")
-send("time query gametime")
 time.sleep(30)
-send("time query gametime")
-for z in (1, 13):
-    send(f"execute if block 1 10 {z} pipez:item_pipe[up=true,east=true,has_data=true]")
-    send(f"execute if block 2 10 {z} pipez:item_pipe[west=true,east=true]")
-for x, y in ((1, 11), (3, 10)):
-    send(f"data get block {x} {y} 13")
-    line = wait_for(rf"{x}, {y}, 13 has the following block data", 30)
-    print(f"\n=== control chest at {x} {y}\n{line.split('block data: ', 1)[-1]}")
-print("=== checks")
-print("\n".join(l for l in log if re.search("The time is|Test passed|Test failed", l)))
-for number, name in enumerate(SOURCES):
+
+def read(x, y, z):
+    send(f"data get block {x} {y} {z}")
+    data = wait_for(rf"{x}, {y}, {z} has the following block data", 30).split("block data: ", 1)[-1]
+    found = re.findall(r"(?<![a-zA-Z])[Ii]nventory: \{(?:Size: \d+, )?Items: \[[^\]]*\]|(?<![a-zA-Z])Items: \[[^\]]*\]"
+                       r"|cookingInventory: \{.*?\]\}", data)
+    return "; ".join(f for f in found if "Items: []" not in f) or "empty"
+
+for number, name in enumerate(LINES):
     z = number * 3 + 1
-    for label, x, y in (("source", 1, 11), ("pipe", 1, 10), ("smelter", 3, 10)):
-        send(f"data get block {x} {y} {z}")
-        line = wait_for(rf"{x}, {y}, {z} has the following block data", 30)
-        print(f"\n=== {name}: {label}\n{line.split('block data: ', 1)[-1]}")
+    source, target = read(1, 11, z), read(3, 10, z)
+    print(f"=== {name}\n    source: {source}\n    target: {target}")
 send("stop")
 server.wait(120)
-print("\n=== warnings mentioning the mods")
+print("=== mixins applied")
+for line in open("server/logs/debug.log", errors="replace"):
+    if re.search(r"(ContainerCapabilityMixin|PotExportMixin|sophisticatedpots\.mixins)", line):
+        print(line.rstrip()[:220])
+print("=== warnings mentioning the mods")
 print("\n".join(l for l in log if re.search(r"(?i)(sophisticatedpots|mixin).*(error|exception|fail)", l)) or "none")
