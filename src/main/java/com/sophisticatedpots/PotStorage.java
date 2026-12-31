@@ -1,6 +1,7 @@
 package com.sophisticatedpots;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -62,7 +63,8 @@ final class PotStorage implements IStorageWrapper {
             }
         };
         // A Tiers pot starts with more slots of its own; a tier never takes any away.
-        upgradeHandler = new UpgradeHandler(Math.max(upgradeSlots, PotTier.upgradeSlots(data.tier)), this, data.contents, data::changed, this::invalidate) {
+        upgradeHandler = new UpgradeHandler(Math.max(highestSlot(data.contents, "upgradeInventory") + 1,
+                Math.max(upgradeSlots, PotTier.upgradeSlots(data.tier))), this, data.contents, data::changed, this::invalidate) {
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
                 return stack.isEmpty() || super.isItemValid(slot, stack) && Upgrades.accepts(stack);
@@ -72,11 +74,52 @@ final class PotStorage implements IStorageWrapper {
 
     static PotStorage of(PotData data, int upgradeSlots) {
         if (data.storage == null) {
+            if (!data.isClientCopy()) refit(data);
             PotStorage storage = new PotStorage(data, upgradeSlots);
             data.storage = storage;
             storage.takeOverLegacy();
         }
         return (PotStorage) data.storage;
+    }
+
+    private static int highestSlot(CompoundTag contents, String key) {
+        int highest = -1;
+        for (Tag t : contents.getCompound(key).getList("Items", Tag.TAG_COMPOUND)) {
+            highest = Math.max(highest, ((CompoundTag) t).getInt("Slot"));
+        }
+        return highest;
+    }
+
+    /** Core forgets items in slots past the end, so a lowered config has to move them first. */
+    private static void refit(PotData data) {
+        int size = PotTier.slots(data.tier);
+        if (highestSlot(data.contents, "inventory") >= size) {
+            ListTag items = data.contents.getCompound("inventory").getList("Items", Tag.TAG_COMPOUND);
+            Set<Integer> used = new HashSet<>();
+            for (Tag t : items) used.add(((CompoundTag) t).getInt("Slot"));
+            for (int i = items.size() - 1; i >= 0; i--) {
+                CompoundTag entry = items.getCompound(i);
+                if (entry.getInt("Slot") < size) continue;
+                int free = 0;
+                while (used.contains(free)) free++;
+                if (free < size) {
+                    entry.putInt("Slot", free);
+                    used.add(free);
+                } else {
+                    ItemStack stack = ItemStack.of(entry);
+                    if (entry.contains("realCount")) stack.setCount(entry.getInt("realCount"));
+                    data.overflow.add(stack);
+                    items.remove(i);
+                }
+            }
+            data.changed();
+        }
+        for (int slot = PotTier.extraPairs(data.tier) * 2; slot < data.plants.getContainerSize(); slot++) {
+            ItemStack plant = data.plants.getItem(slot);
+            if (plant.isEmpty()) continue;
+            data.overflow.add(plant);
+            data.plants.setItem(slot, ItemStack.EMPTY);
+        }
     }
 
     /** Moves what 0.5.0 stored in its own format into the Sophisticated handlers. */

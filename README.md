@@ -51,3 +51,26 @@ middle and four of the metal around it (netherite: two netherite ingots and two 
 A pot that already has more upgrade slots (Tiers) keeps them.
 Each pair grows by itself. Only the pot's own plant is drawn in the world. The window scrolls when
 it is too tall for the GUI scale. Breaking the pot drops the tier upgrades and everything in it.
+
+## Sides, wrench and pipes
+
+Upgraded hopper pots have a setting for each side. Change it on the side tab of the gear page, or
+right-click that side with the Pot Wrench (sneak to go back). Craft the wrench with two copper ingots
+on top and two iron ingots below the gap.
+
+| Side | What it does |
+|---|---|
+| None | Nothing by itself. A vanilla hopper pointing in still feeds furnace fuel. |
+| Input | Takes soil and seeds into empty plant slots, and items a furnace upgrade will cook (at most one stack of each). |
+| Fuel | Takes fuel for the furnace upgrades. |
+| Output | Gives out the stored items. |
+
+The pot pulls from and pushes into neighbouring inventories on these sides, and pipes and hoppers
+follow the same rules. A new pot has Output on the bottom. Normal pots never push or pull.
+
+## Config
+
+`serverconfig/sophisticatedpots-server.toml` in the world folder (or `defaultconfigs/` for new worlds)
+sets each tier's columns, rows, upgrade slots and extra plants, the lanes of the furnace upgrades, and
+how often and how much hopper pots transfer. Items that no longer fit after lowering a value are moved
+to free slots or dropped at the pot.

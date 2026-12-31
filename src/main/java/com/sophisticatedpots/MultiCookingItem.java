@@ -30,12 +30,24 @@ class MultiCookingItem extends UpgradeItemBase<MultiCookingWrapper> implements I
     };
 
     final CookingKind kind;
-    final int lanes;
+    private final java.util.function.Supplier<Integer> lanes;
 
-    MultiCookingItem(CookingKind kind, int lanes) {
+    MultiCookingItem(CookingKind kind, java.util.function.Supplier<Integer> lanes) {
         super(PotItems.TAB, ONE_EACH);
         this.kind = kind;
         this.lanes = lanes;
+    }
+
+    int lanes() {
+        return lanes.get();
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level,
+                                java.util.List<net.minecraft.network.chat.Component> lines,
+                                net.minecraft.world.item.TooltipFlag flag) {
+        lines.add(new net.minecraft.network.chat.TranslatableComponent(getDescriptionId() + ".tooltip", lanes())
+                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
 
     @Override

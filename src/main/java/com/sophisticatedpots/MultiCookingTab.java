@@ -25,8 +25,7 @@ class MultiCookingTab extends UpgradeSettingsTab<MultiCookingContainer> {
     private final Lanes lanes;
 
     MultiCookingTab(MultiCookingContainer container, Position position, StorageScreenBase<?> screen) {
-        super(container, position, screen, new TranslatableComponent(key(container) + ".tab"),
-                new TranslatableComponent(key(container) + ".tab"));
+        super(container, position, screen, title(container), title(container));
         CookingKind kind = ((MultiCookingItem) container.getUpgradeStack().getItem()).kind;
         inputFilter = addHideableChild(new FilterLogicControl.Advanced(screen, new Position(x + 3, y + 24),
                 container.inputFilter, kind.config().inputFilterSlotsInRow.get()));
@@ -35,8 +34,9 @@ class MultiCookingTab extends UpgradeSettingsTab<MultiCookingContainer> {
                 container.fuelFilter, kind.config().fuelFilterSlotsInRow.get()));
     }
 
-    private static String key(MultiCookingContainer container) {
-        return container.getUpgradeStack().getItem().getDescriptionId();
+    private static TranslatableComponent title(MultiCookingContainer container) {
+        MultiCookingItem item = (MultiCookingItem) container.getUpgradeStack().getItem();
+        return new TranslatableComponent(item.getDescriptionId() + ".tab", item.lanes());
     }
 
     @Override

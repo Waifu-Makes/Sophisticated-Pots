@@ -73,7 +73,7 @@ class MultiCookingWrapper extends UpgradeWrapperBase<MultiCookingWrapper, MultiC
         if (upgrade.hasTag() && upgrade.getTag().contains("sharedFuel")) {
             fuel.deserializeNBT(upgrade.getTag().getCompound("sharedFuel"));
         }
-        for (int i = 0; i < upgradeItem.lanes; i++) {
+        for (int i = 0; i < upgradeItem.lanes(); i++) {
             lanes.add(lane(i, upgradeItem.kind.recipes(), config));
         }
     }
@@ -106,6 +106,11 @@ class MultiCookingWrapper extends UpgradeWrapperBase<MultiCookingWrapper, MultiC
 
     CookingLogic<?> lane(int index) {
         return lanes.get(index);
+    }
+
+    /** Whether a lane would take this, going by the input filter. */
+    boolean cooks(ItemStack stack) {
+        return isInput.test(stack);
     }
 
     ItemStackHandler fuel() {

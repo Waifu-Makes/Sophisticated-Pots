@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.sophisticatedpots.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ContainerCapabilityMixin",
+    "BotanyPotExportMixin",
+    "TieredPotExportMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

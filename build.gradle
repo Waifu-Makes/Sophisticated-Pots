@@ -10,7 +10,7 @@ buildscript {
 apply plugin: 'java'
 apply plugin: 'net.minecraftforge.gradle'
 
-version = '0.11.1'
+version = '0.12.0'
 group = 'com.sophisticatedpots'
 archivesBaseName = 'sophisticatedpots-1.18.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -25,10 +25,15 @@ repositories {
 }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.18.2-40.3.12'
+    // Annotations only: the mixins target unobfuscated methods, so no refmap is needed.
+    compileOnly 'org.spongepowered:mixin:0.8.5'
     compileOnly fg.deobf('mezz.jei:jei-1.18.2:9.7.2.281:api')
     // Jars are downloaded into libs/ by ci/fetch-deps.sh
     ['botanypots', 'botanypotstiers', 'sophisticatedcore', 'sophisticatedstorage', 'bookshelf'].each {
         compileOnly fg.deobf("libs:${it}:1")
     }
+}
+jar {
+    manifest { attributes 'MixinConfigs': 'sophisticatedpots.mixins.json' }
 }
 jar.finalizedBy 'reobfJar'

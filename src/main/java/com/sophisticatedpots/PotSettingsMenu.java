@@ -31,6 +31,9 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
     private ItemStack soil = ItemStack.EMPTY;
     private ItemStack seed = ItemStack.EMPTY;
 
+    /** Client only: whether this pot has sides to set, and what they do. */
+    private boolean hopper;
+
     private PotSettingsMenu(int id, Player player, BlockPos pos, PotData data, int upgradeSlots) {
         super(TYPE.get(), id, player, PotStorage.of(data, upgradeSlots));
         this.pos = pos;
@@ -51,12 +54,15 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         }, be.getBlockState().getBlock().getName()), buffer -> {
             buffer.writeBlockPos(be.getBlockPos());
             buffer.writeVarInt(data.tier);
-            buffer.writeVarInt(pot.upgradeSlots());
+            // The count in use, which can be above the tier's after a config change.
+            buffer.writeVarInt(PotStorage.of(data, pot.upgradeSlots()).getUpgradeHandler().getSlots());
             buffer.writeNbt(data.contents);
             buffer.writeNbt(data.settings);
             buffer.writeUtf(pot.namespace());
             buffer.writeItem(pot.container().getItem(0));
             buffer.writeItem(pot.container().getItem(1));
+            buffer.writeBoolean(pot.isHopper());
+            buffer.writeByteArray(data.sides.clone());
         });
     }
 
@@ -72,7 +78,22 @@ public class PotSettingsMenu extends SettingsContainerMenu<PotStorage> {
         menu.textureNamespace = buffer.readUtf();
         menu.soil = buffer.readItem();
         menu.seed = buffer.readItem();
+        menu.hopper = buffer.readBoolean();
+        byte[] sides = buffer.readByteArray(copy.sides.length);
+        System.arraycopy(sides, 0, copy.sides, 0, Math.min(sides.length, copy.sides.length));
         return menu;
+    }
+
+    boolean hopper() {
+        return hopper;
+    }
+
+    SideMode side(net.minecraft.core.Direction side) {
+        return data.side(side);
+    }
+
+    void cycleSide(net.minecraft.core.Direction side, boolean backwards) {
+        data.cycleSide(side, backwards);
     }
 
     int tier() {

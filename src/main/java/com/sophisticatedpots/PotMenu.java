@@ -80,7 +80,7 @@ public class PotMenu extends StorageContainerMenuBase<PotStorage> implements ISy
         }, be.getBlockState().getBlock().getName()), buffer -> {
             buffer.writeBlockPos(be.getBlockPos());
             buffer.writeVarInt(data.tier);
-            buffer.writeVarInt(pot.upgradeSlots());
+            buffer.writeVarInt(PotStorage.of(data, pot.upgradeSlots()).getUpgradeHandler().getSlots());
             buffer.writeNbt(data.contents);
             buffer.writeNbt(data.settings);
         });

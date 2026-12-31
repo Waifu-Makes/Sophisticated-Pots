@@ -7,37 +7,31 @@ final class PotTier {
     /** The most soil and seed pairs any tier adds to the pot's own. */
     static final int MAX_EXTRA_PAIRS = 3;
 
-    private static final int[] COLUMNS = {4, 5, 6, 7, 9, 12};
-    private static final int[] ROWS = {3, 4, 5, 6, 6, 6};
-    private static final int[] EXTRA_PAIRS = {0, 0, 1, 2, 3, 3};
-
-    /** As many as a barrel of the same material. */
-    private static final int[] UPGRADE_SLOTS = {1, 1, 2, 3, 4, 5};
-
     private PotTier() {}
 
+    // Tier 0 is a plain pot and is not configurable.
     static int upgradeSlots(int tier) {
-        return UPGRADE_SLOTS[tier];
+        return tier == 0 ? 1 : PotConfig.UPGRADE_SLOTS[tier].get();
     }
 
     static int columns(int tier) {
-        return COLUMNS[tier];
+        return tier == 0 ? 4 : PotConfig.COLUMNS[tier].get();
     }
 
     static int rows(int tier) {
-        return ROWS[tier];
+        return tier == 0 ? 3 : PotConfig.ROWS[tier].get();
     }
 
     static int slots(int tier) {
-        return COLUMNS[tier] * ROWS[tier];
+        return columns(tier) * rows(tier);
     }
 
     static int extraPairs(int tier) {
-        return EXTRA_PAIRS[tier];
+        return tier == 0 ? 0 : PotConfig.EXTRA_PAIRS[tier].get();
     }
 
     /** Slots across the window: Sophisticated's screens come 9 or 12 wide. */
     static int width(int tier) {
-        return COLUMNS[tier] > 9 ? 12 : 9;
+        return columns(tier) > 9 ? 12 : 9;
     }
 }

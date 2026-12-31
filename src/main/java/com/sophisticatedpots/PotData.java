@@ -44,6 +44,33 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
     /** The soil and seed each pair's growth belongs to. */
     final String[] growing = {"", "", ""};
 
+    /** What each side of a hopper pot does, by Direction.get3DDataValue(). */
+    final byte[] sides = defaultSides();
+    /** Items a lowered config left no slot for; dropped at the pot. */
+    final java.util.List<ItemStack> overflow = new java.util.ArrayList<>();
+    private final LazyOptional<?>[] itemHandlers = new LazyOptional<?>[7];
+
+    private static byte[] defaultSides() {
+        byte[] sides = new byte[6];
+        sides[Direction.DOWN.get3DDataValue()] = (byte) SideMode.OUTPUT.ordinal();
+        return sides;
+    }
+
+    SideMode side(Direction side) {
+        return SideMode.of(sides[side.get3DDataValue()]);
+    }
+
+    void cycleSide(Direction side, boolean backwards) {
+        sides[side.get3DDataValue()] = (byte) side(side).next(backwards).ordinal();
+        changed();
+    }
+
+    /** Kept per side so pipes can hold on to what they are given. */
+    LazyOptional<?> itemHandler(int index, java.util.function.Supplier<LazyOptional<?>> make) {
+        if (itemHandlers[index] == null) itemHandlers[index] = make.get();
+        return itemHandlers[index];
+    }
+
     PotData(BlockEntity owner) {
         this.owner = owner;
         plants.addListener(container -> changed());
@@ -63,7 +90,7 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
     }
 
     boolean isEmpty() {
-        return legacy == null && !hasUpgrades() && !hasItems(contents, "inventory");
+        return legacy == null && overflow.isEmpty() && !hasUpgrades() && !hasItems(contents, "inventory");
     }
 
     void changed() {
@@ -96,6 +123,14 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
             planted.add(entry);
         }
         tag.put("plants", planted);
+        tag.putByteArray("sides", sides.clone());
+        ListTag extra = new ListTag();
+        for (ItemStack stack : overflow) {
+            CompoundTag entry = stack.save(new CompoundTag());
+            entry.putInt("amount", stack.getCount());
+            extra.add(entry);
+        }
+        tag.put("overflow", extra);
         tag.putIntArray("growth", growth.clone());
         for (int i = 0; i < growing.length; i++) tag.putString("growing" + i, growing[i]);
         return tag;
@@ -112,6 +147,14 @@ public class PotData implements ICapabilitySerializable<CompoundTag> {
         for (Tag t : tag.getList("plants", Tag.TAG_COMPOUND)) {
             CompoundTag entry = (CompoundTag) t;
             plants.setItem(entry.getInt("Slot"), ItemStack.of(entry));
+        }
+        byte[] modes = tag.getByteArray("sides");
+        if (modes.length == sides.length) System.arraycopy(modes, 0, sides, 0, sides.length);
+        overflow.clear();
+        for (Tag t : tag.getList("overflow", Tag.TAG_COMPOUND)) {
+            ItemStack stack = ItemStack.of((CompoundTag) t);
+            stack.setCount(((CompoundTag) t).getInt("amount"));
+            if (!stack.isEmpty()) overflow.add(stack);
         }
         int[] saved = tag.getIntArray("growth");
         for (int i = 0; i < growth.length; i++) {

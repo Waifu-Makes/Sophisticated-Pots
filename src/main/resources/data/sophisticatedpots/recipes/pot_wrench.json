@@ -1,0 +1,17 @@
+{
+  "conditions": [
+    { "type": "forge:mod_loaded", "modid": "sophisticatedcore" },
+    { "type": "forge:mod_loaded", "modid": "sophisticatedstorage" }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C C",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": { "item": "sophisticatedpots:pot_wrench" }
+}

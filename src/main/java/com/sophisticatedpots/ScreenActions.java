@@ -1,5 +1,6 @@
 package com.sophisticatedpots;
 
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -16,6 +17,9 @@ final class ScreenActions {
     /** The arrow on the settings page. */
     static final int BACK = 2;
 
+    /** A side on the gear page's side tab; shift goes backwards. */
+    static final int SIDE = 3;
+
     private ScreenActions() {}
 
     static CompoundTag snapshot(Pot pot) {
@@ -29,6 +33,12 @@ final class ScreenActions {
         if (player.isSpectator() || menu.containerId != click.menu() || !menu.stillValid(player)) return;
         if (click.area() == BACK) {
             if (menu instanceof PotSettingsMenu settings) back(player, settings);
+            return;
+        }
+        if (click.area() == SIDE) {
+            if (menu instanceof PotSettingsMenu settings && click.index() >= 0 && click.index() < 6) {
+                settings.cycleSide(Direction.from3DDataValue(click.index()), click.shift());
+            }
             return;
         }
         BlockEntity be = Menus.pot(menu);

@@ -24,7 +24,6 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.p3pp3rf1y.sophisticatedcore.api.IIOFilterUpgrade;
@@ -70,6 +69,8 @@ public class PotEvents {
                     Pot removed = Pot.of(be);
                     if (removed != null) {
                         spill(level, pos, PotStorage.of(data, removed.upgradeSlots()));
+                        data.overflow.forEach(stack -> pop(level, pos, stack));
+                        data.overflow.clear();
                         spillTier(level, pos, data);
                         if (data.tier > 0) Net.send(level.getChunkAt(pos), new Net.Tier(pos, 0));
                     }
@@ -79,6 +80,11 @@ public class PotEvents {
             Pot pot = Pot.of(be);
             if (pot == null) continue;
             PotStorage storage = PotStorage.of(data, pot.upgradeSlots());
+            if (!data.overflow.isEmpty()) {
+                for (ItemStack stack : data.overflow) pop(level, be.getBlockPos(), stack);
+                data.overflow.clear();
+                data.changed();
+            }
             if (data.hasUpgrades()) {
                 if (storage.hasRoom() && pot.ready()) {
                     harvest(pot, data, storage);
@@ -89,13 +95,13 @@ public class PotEvents {
                 storage.getUpgradeHandler().getWrappersThatImplement(ITickableUpgrade.class)
                         .forEach(upgrade -> upgrade.tick(null, level, pos));
                 if (level.getGameTime() % 10 == 0) {
-                    takeFuelFromHoppers(level, pos, storage);
+                    takeFuelFromHoppers(level, pos, pot, data, storage);
                     growExtraPlants(pot, data, storage, 10);
                 }
                 // The upgraded storage replaces the pot's own output slots, so empty those into it.
                 collectOutputs(pot.container(), storage);
-                if (pot.isHopper() && data.settingsViewers <= 0 && level.getGameTime() % 20 == 0) {
-                    exportBelow(level, pos, storage);
+                if (pot.isHopper() && level.getGameTime() % PotConfig.TRANSFER_INTERVAL.get() == 0) {
+                    PotSides.transfer(level, pos, be, data);
                 }
             } else if (data.viewers <= 0) {
                 // Last upgrade removed: hand the items back to the pot's own slots.
@@ -165,10 +171,12 @@ public class PotEvents {
     }
 
     /** A vanilla hopper pointing into the pot fills the furnace upgrades' fuel slots. */
-    private void takeFuelFromHoppers(Level level, BlockPos pos, PotStorage storage) {
+    private void takeFuelFromHoppers(Level level, BlockPos pos, Pot pot, PotData data, PotStorage storage) {
         UpgradeHandler upgrades = storage.getUpgradeHandler();
         for (Direction side : Direction.values()) {
             if (side == Direction.DOWN) continue;
+            // A hopper pot's Input and Output sides have their own jobs.
+            if (pot.isHopper() && data.side(side) != SideMode.NONE && data.side(side) != SideMode.FUEL) continue;
             if (!(level.getBlockEntity(pos.relative(side)) instanceof HopperBlockEntity hopper)) continue;
             BlockState state = hopper.getBlockState();
             if (state.getValue(HopperBlock.FACING) != side.getOpposite() || !state.getValue(HopperBlock.ENABLED)) {
@@ -194,43 +202,22 @@ public class PotEvents {
         }
     }
 
-    /** Hopper pots push up to twelve stacks a second into the inventory below. */
-    private void exportBelow(Level level, BlockPos pos, PotStorage storage) {
-        BlockEntity below = level.getBlockEntity(pos.below());
-        if (below == null) return;
-        IItemHandler target = below.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, Direction.UP)
-                .orElse(null);
-        if (target == null) return;
-        IItemHandler source = storage.getInventoryForInputOutput();
-        // Memorised stock stays in the pot, unless an output filter says what may leave.
-        // No Sort only concerns sorting, as in a barrel.
-        boolean filtered = storage.getUpgradeHandler().getWrappersThatImplement(IIOFilterUpgrade.class).stream()
-                .anyMatch(upgrade -> upgrade.getOutputFilter().isPresent());
-        Set<Integer> kept = filtered ? Set.of() : storage.memorySlots();
-        for (int slot = 0; slot < source.getSlots(); slot++) {
-            if (kept.contains(slot)) continue;
-            ItemStack current = source.getStackInSlot(slot);
-            if (current.isEmpty()) continue;
-            ItemStack offered = source.extractItem(slot, current.getMaxStackSize(), true);
-            if (offered.isEmpty()) continue;
-            int inserted = offered.getCount()
-                    - ItemHandlerHelper.insertItemStacked(target, offered.copy(), false).getCount();
-            if (inserted > 0) source.extractItem(slot, inserted, false);
-        }
-    }
-
     private void spill(Level level, BlockPos pos, PotStorage storage) {
         for (IItemHandler handler : List.of(storage.getUpgradeHandler(), storage.getInventoryHandler())) {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
-                ItemStack held = handler.getStackInSlot(slot);
-                int left = held.getCount();
-                while (left > 0) {
-                    ItemStack stack = held.copy();
-                    stack.setCount(Math.min(left, stack.getMaxStackSize()));
-                    left -= stack.getCount();
-                    Block.popResource(level, pos, stack);
-                }
+                pop(level, pos, handler.getStackInSlot(slot));
             }
+        }
+    }
+
+    /** Drops a stack that may be larger than usual, in normal sized pieces. */
+    private static void pop(Level level, BlockPos pos, ItemStack held) {
+        int left = held.getCount();
+        while (left > 0) {
+            ItemStack stack = held.copy();
+            stack.setCount(Math.min(left, stack.getMaxStackSize()));
+            left -= stack.getCount();
+            Block.popResource(level, pos, stack);
         }
     }
 
@@ -331,6 +318,22 @@ public class PotEvents {
 
         if (held.getItem() instanceof PotTierItem tierItem) {
             applyTier(player, pot, data, held, tierItem.tier);
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            return;
+        }
+
+        if (held.getItem() instanceof PotWrenchItem) {
+            if (!pot.isHopper()) {
+                message(player, "Only hopper pots have sides to set");
+            } else if (!data.hasUpgrades()) {
+                message(player, "Give the pot an upgrade first");
+            } else if (event.getFace() != null) {
+                data.cycleSide(event.getFace(), player.isShiftKeyDown());
+                String side = event.getFace().getName();
+                message(player, Character.toUpperCase(side.charAt(0)) + side.substring(1) + " side: "
+                        + data.side(event.getFace()).label);
+            }
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;

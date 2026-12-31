@@ -31,9 +31,9 @@ final class PotItems {
 
     static {
         for (CookingKind kind : CookingKind.values()) {
-            add("elite", kind, 2);
-            add("ultra", kind, 3);
-            add("creative", kind, 5);
+            add("elite", kind, () -> PotConfig.ELITE_LANES.get());
+            add("ultra", kind, () -> PotConfig.ULTRA_LANES.get());
+            add("creative", kind, () -> PotConfig.CREATIVE_LANES.get());
         }
     }
 
@@ -45,13 +45,17 @@ final class PotItems {
     }
 
     static {
+        ITEMS.register("pot_wrench", PotWrenchItem::new);
+    }
+
+    static {
         // Only there to be drawn on the creative tab.
         ITEMS.register("tab_icon", () -> new Item(new Item.Properties()));
     }
 
     private PotItems() {}
 
-    private static void add(String tier, CookingKind kind, int lanes) {
+    private static void add(String tier, CookingKind kind, java.util.function.Supplier<Integer> lanes) {
         String name = tier + "_auto_" + kind.name().toLowerCase(java.util.Locale.ROOT) + "_upgrade";
         COOKING.add(ITEMS.register(name, () -> new MultiCookingItem(kind, lanes)));
     }

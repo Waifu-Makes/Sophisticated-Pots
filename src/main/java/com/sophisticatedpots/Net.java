@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 
 /** Sends the open pot's storage to the screen, and screen clicks back to the server. */
 final class Net {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SophisticatedPots.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 

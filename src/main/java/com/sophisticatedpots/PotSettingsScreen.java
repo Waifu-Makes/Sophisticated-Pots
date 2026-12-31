@@ -23,7 +23,6 @@ import net.p3pp3rf1y.sophisticatedcore.settings.SettingsContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.settings.SettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.settings.StorageSettingsTabControlBase;
 import net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay.ItemDisplaySettingsContainer;
-import net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay.ItemDisplaySettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.settings.main.MainSettingsContainer;
 import net.p3pp3rf1y.sophisticatedcore.settings.main.MainSettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.settings.memory.MemorySettingsContainer;
@@ -129,6 +128,12 @@ public class PotSettingsScreen extends SettingsScreen {
             super(screen, position);
         }
 
+        // Only hopper pots have sides; the tab they replace does nothing on a pot.
+        @Override
+        protected boolean isSettingsCategoryDisabled(String categoryName) {
+            return categoryName.equals("item_display") && !((PotSettingsMenu) screen.getMenu()).hopper();
+        }
+
         @Override
         protected Tab instantiateReturnBackTab() {
             return new BackTab(new Position(x, getTopY()), (PotSettingsScreen) screen);
@@ -141,7 +146,7 @@ public class PotSettingsScreen extends SettingsScreen {
             ISettingsTabFactory<?, ?> factory = switch (name) {
                 case "no_sort" -> (ISettingsTabFactory<NoSortSettingsContainer, NoSortSettingsTab>) NoSortSettingsTab::new;
                 case "memory" -> (ISettingsTabFactory<MemorySettingsContainer, MemorySettingsTab>) MemorySettingsTab::new;
-                case "item_display" -> (ISettingsTabFactory<ItemDisplaySettingsContainer, ItemDisplaySettingsTab>) ItemDisplaySettingsTab::new;
+                case "item_display" -> (ISettingsTabFactory<ItemDisplaySettingsContainer, PotSideTab>) PotSideTab::new;
                 default -> (ISettingsTabFactory<MainSettingsContainer, MainSettingsTab<MainSettingsContainer>>) Tabs::main;
             };
             return (ISettingsTabFactory<C, T>) factory;

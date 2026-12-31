@@ -22,6 +22,7 @@ class PotTierItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(new TranslatableComponent(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(new TranslatableComponent(getDescriptionId() + ".tooltip", PotTier.slots(this.tier),
+                PotTier.upgradeSlots(this.tier), PotTier.extraPairs(this.tier)).withStyle(ChatFormatting.DARK_GRAY));
     }
 }
