@@ -17,17 +17,10 @@ subprocess.run(["java", "-jar", "installer.jar", "--installServer"], cwd="server
                stdout=subprocess.DEVNULL)
 for jar in glob.glob("libs/*.jar") + glob.glob("build/libs/*.jar"):
     shutil.copy(jar, "server/mods/")
-# Modrinth has no 1.18.2 build, so take CurseForge's file through CurseMaven.
-with urllib.request.urlopen(urllib.request.Request(
-        "https://api.cfwidget.com/minecraft/mc-mods/pipez?version=1.18.2", headers=UA)) as response:
-    project = json.load(response)
-file = project["download"]
-if "1.18.2" not in file["versions"]:
-    file = next(f for f in project["files"] if "1.18.2" in f["versions"] and "Fabric" not in f["versions"])
-print("Pipez file:", file["id"], file["name"])
-slug = f"pipez-{project['id']}"
-pipez = f"https://cursemaven.com/curse/maven/{slug}/{file['id']}/{slug}-{file['id']}.jar"
-fetch(pipez, "server/mods/pipez.jar")
+# Built from source by the workflow: there is no scriptable download of a 1.18.2 build.
+built = [j for j in glob.glob("pipez-src/build/libs/*.jar") if not re.search("sources|javadoc|dev|api", j)]
+print("Pipez jar:", built)
+shutil.copy(max(built, key=os.path.getsize), "server/mods/pipez.jar")
 open("server/eula.txt", "w").write("eula=true\n")
 open("server/server.properties", "w").write("level-type=flat\nonline-mode=false\nspawn-protection=0\n")
 open("server/user_jvm_args.txt", "w").write("-Xmx2G\n")
