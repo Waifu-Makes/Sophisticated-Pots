@@ -72,5 +72,5 @@ follow the same rules. A new pot has Output on the bottom. Normal pots never pus
 
 `serverconfig/sophisticatedpots-server.toml` in the world folder (or `defaultconfigs/` for new worlds)
 sets each tier's columns, rows, upgrade slots and extra plants, the lanes of the furnace upgrades, and
-how often and how much hopper pots transfer. Items that no longer fit after lowering a value are moved
+how often and how much hopper pots transfer. Restart the world after changing it. Items that no longer fit after lowering a value are moved
 to free slots or dropped at the pot.
