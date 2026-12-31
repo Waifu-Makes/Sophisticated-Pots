@@ -17,10 +17,21 @@ subprocess.run(["java", "-jar", "installer.jar", "--installServer"], cwd="server
                stdout=subprocess.DEVNULL)
 for jar in glob.glob("libs/*.jar") + glob.glob("build/libs/*.jar"):
     shutil.copy(jar, "server/mods/")
-query = urllib.parse.urlencode({"loaders": '["forge"]', "game_versions": '["1.18.2"]'})
-with urllib.request.urlopen(urllib.request.Request(
-        "https://api.modrinth.com/v2/project/pipez/version?" + query, headers=UA)) as response:
-    pipez = json.load(response)[0]["files"][0]["url"]
+def api(path, **params):
+    url = "https://api.modrinth.com/v2/" + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA)) as response:
+        return json.load(response)
+
+versions = []
+for hit in api("search", query="pipez", limit=5)["hits"]:
+    if hit["title"].lower() == "pipez":
+        every = api(f"project/{hit['project_id']}/version")
+        versions = [v for v in every if "1.18.2" in v["game_versions"] and "forge" in v["loaders"]]
+        print("Pipez project", hit["project_id"], "versions for 1.18.2:", len(versions),
+              "all:", sorted({g for v in every for g in v["game_versions"]})[:12])
+if not versions:
+    sys.exit("No Pipez build for 1.18.2 on Modrinth")
+pipez = versions[0]["files"][0]["url"]
 fetch(pipez, "server/mods/pipez.jar")
 open("server/eula.txt", "w").write("eula=true\n")
 open("server/server.properties", "w").write("level-type=flat\nonline-mode=false\nspawn-protection=0\n")
