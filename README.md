@@ -23,6 +23,13 @@ The gear tab opens the same settings page as a barrel. A hopper pot keeps Memory
 set to output says what may leave; No Sort only affects sorting. Pushing pauses while the page is open. The page has storage settings, no-sort slots, slot memory
 and item display (a pot shows no item on top, so that last one has no visible effect).
 
+## Help in game
+- While you hold a wrench, upgraded hopper pots show their side colours: a square on each wall, the
+  rim corners for the top and a line along the foot for the bottom.
+- With JEI, looking up a tier upgrade, furnace upgrade, wrench or hopper pot gives an information page.
+- With Jade, looking at a pot shows its tier, the mode of the side you look at and how far each plant
+  has grown.
+
 ## Multi-lane furnace upgrades
 
 Elite (2 lanes), Ultra (3) and Creative (5) versions of Sophisticated Storage's auto-smelting,
@@ -49,7 +56,7 @@ middle and four of the metal around it (netherite: two netherite ingots and two 
 | Netherite | 12 x 6 = 72 | 5 | 3 |
 
 A pot that already has more upgrade slots (Tiers) keeps them.
-Each pair grows by itself. Only the pot's own plant is drawn in the world. The window scrolls when
+Each pair grows by itself. In the world the extra plants stand small in the corners of the pot. The window scrolls when
 it is too tall for the GUI scale. Breaking the pot drops the tier upgrades and everything in it.
 
 ## Sides, wrench and pipes

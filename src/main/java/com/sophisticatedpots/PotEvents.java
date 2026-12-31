@@ -4,6 +4,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -44,18 +46,21 @@ import java.util.Set;
 
 public class PotEvents {
     /** The pot wrench and other mods' wrenches. */
-    private static final TagKey<Item> WRENCHES =
+    static final TagKey<Item> WRENCHES =
             ItemTags.create(new ResourceLocation(SophisticatedPots.ID, "wrenches"));
     private static final int FIRST_OUTPUT = 2;
     private static final int OUTPUT_END = 14;
     private final Random random = new Random();
     private final Map<UUID, Net.State> shown = new HashMap<>();
+    /** The last look sent for each pot. */
+    private final Map<BlockEntity, CompoundTag> looks = new HashMap<>();
 
     // Runs after block entities, so a freshly grown crop is collected before the pot's own harvest.
     @SubscribeEvent
     public void onWorldTick(TickEvent.WorldTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.world.isClientSide) return;
         Level level = event.world;
+        if (level.getGameTime() % 5 == 0) sendLooks(level);
         for (Map.Entry<BlockEntity, PotData> active : new ArrayList<>(PotData.ACTIVE.entrySet())) {
             BlockEntity be = active.getKey();
             if (be.getLevel() != level) {
@@ -76,7 +81,6 @@ public class PotEvents {
                         data.overflow.forEach(stack -> pop(level, pos, stack));
                         data.overflow.clear();
                         spillTier(level, pos, data);
-                        if (data.tier > 0) Net.send(level.getChunkAt(pos), new Net.Tier(pos, 0));
                     }
                 }
                 continue;
@@ -168,8 +172,6 @@ public class PotEvents {
             data.waiting = null;
             if (!player.getAbilities().instabuild) held.shrink(1);
             data.changed();
-            BlockEntity be = pot.blockEntity();
-            Net.send(be.getLevel().getChunkAt(be.getBlockPos()), new Net.Tier(be.getBlockPos(), tier));
             message(player, "Pot upgraded to " + PotTier.NAMES[tier]);
         }
     }
@@ -393,13 +395,62 @@ public class PotEvents {
         player.displayClientMessage(new TextComponent(text), true);
     }
 
-    /** A player coming into view of a chunk is told which of its pots are upgraded. */
+    /** Tells clients about every pot whose drawing has changed. */
+    private void sendLooks(Level level) {
+        // Pots that are gone, or have lost everything that was drawn, are cleared first.
+        for (BlockEntity be : new ArrayList<>(looks.keySet())) {
+            if (be.getLevel() != level) continue;
+            BlockPos pos = be.getBlockPos();
+            if (!be.isRemoved() && PotData.ACTIVE.containsKey(be)) continue;
+            looks.remove(be);
+            if (level.isLoaded(pos)) Net.send(level.getChunkAt(pos), new Net.Look(pos, new CompoundTag()));
+        }
+        PotData.ACTIVE.forEach((be, data) -> {
+            if (be.getLevel() != level || be.isRemoved()) return;
+            CompoundTag look = look(be, data);
+            CompoundTag before = looks.get(be);
+            if (look.isEmpty() ? before == null : look.equals(before)) return;
+            if (look.isEmpty()) {
+                looks.remove(be);
+            } else {
+                looks.put(be, look);
+            }
+            Net.send(level.getChunkAt(be.getBlockPos()), new Net.Look(be.getBlockPos(), look));
+        });
+    }
+
+    /** What a client needs to draw beyond Botany Pots' own picture. Empty for most pots. */
+    private static CompoundTag look(BlockEntity be, PotData data) {
+        CompoundTag look = new CompoundTag();
+        Pot pot = Pot.of(be);
+        if (pot == null) return look;
+        boolean sided = pot.isHopper() && data.hasUpgrades();
+        if (data.tier == 0 && !sided) return look;
+        look.putInt("tier", data.tier);
+        if (sided) look.putByteArray("sides", data.sides.clone());
+        ListTag plants = new ListTag();
+        for (int pair = 0; pair < PotTier.extraPairs(data.tier); pair++) {
+            ItemStack soil = data.plants.getItem(pair * 2);
+            ItemStack seed = data.plants.getItem(pair * 2 + 1);
+            int needed = soil.isEmpty() || seed.isEmpty() ? -1 : pot.growthTicks(soil, seed);
+            CompoundTag plant = new CompoundTag();
+            plant.put("soil", soil.save(new CompoundTag()));
+            plant.put("seed", seed.save(new CompoundTag()));
+            plant.putInt("progress", needed <= 0 ? 0 : Math.min(10, data.growth[pair] * 10 / needed));
+            plants.add(plant);
+        }
+        look.put("plants", plants);
+        return look;
+    }
+
+    /** A player coming into view of a chunk is told how its pots look. */
     @SubscribeEvent
     public void onChunkWatch(ChunkWatchEvent.Watch event) {
         PotData.ACTIVE.forEach((be, data) -> {
-            if (data.tier > 0 && be.getLevel() == event.getWorld() && !be.isRemoved()
+            if (be.getLevel() == event.getWorld() && !be.isRemoved()
                     && new ChunkPos(be.getBlockPos()).equals(event.getPos())) {
-                Net.send(event.getPlayer(), new Net.Tier(be.getBlockPos(), data.tier));
+                CompoundTag look = look(be, data);
+                if (!look.isEmpty()) Net.send(event.getPlayer(), new Net.Look(be.getBlockPos(), look));
             }
         });
     }
@@ -408,5 +459,6 @@ public class PotEvents {
     public void onServerStopped(ServerStoppedEvent event) {
         PotData.ACTIVE.clear();
         shown.clear();
+        looks.clear();
     }
 }

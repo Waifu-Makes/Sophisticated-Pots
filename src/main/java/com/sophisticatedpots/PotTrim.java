@@ -6,22 +6,29 @@ import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelLastEvent;
+import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.Map;
 
 /**
- * Client only: the tier colour on an upgraded pot, on the rim and the bottom corners like a barrel's.
- * Drawn over the pot, so one shape serves every colour, material and kind of botany pot.
+ * Client only: what is drawn over an upgraded pot. The tier colour on the rim and the bottom corners
+ * like a barrel's, the tier pots' extra plants, and the side colours while a wrench is held.
+ * One shape serves every colour, material and kind of botany pot.
  */
 public class PotTrim {
     private static final RenderType TYPE = RenderType.entityCutoutNoCull(
@@ -29,33 +36,74 @@ public class PotTrim {
     /** Copper, iron, gold, diamond, netherite. */
     private static final int[] COLOURS = {0, 0xD87C56, 0xD6D6D6, 0xF4C22A, 0x46E0CE, 0x4A434B};
     private static final double RANGE = 64;
+    /** Where the extra plants stand, as parts of the block. */
+    private static final float[][] CORNERS = {{0.31f, 0.31f}, {0.69f, 0.69f}, {0.69f, 0.31f}};
     /** How far the trim stands off the pot, so the two do not flicker. */
     private static final float LIFT = 0.03f; // in pixels
 
     @SubscribeEvent
     public void onUnload(WorldEvent.Unload event) {
-        if (event.getWorld().isClientSide()) Net.potTiers.clear();
+        if (event.getWorld().isClientSide()) Net.pots.clear();
+    }
+
+    /** The server describes the pots again when the chunk comes back. */
+    @SubscribeEvent
+    public void onChunkUnload(ChunkEvent.Unload event) {
+        if (!event.getWorld().isClientSide()) return;
+        ChunkPos chunk = event.getChunk().getPos();
+        Net.pots.keySet().removeIf(pos -> new ChunkPos(pos).equals(chunk));
     }
 
     @SubscribeEvent
     public void render(RenderLevelLastEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level == null || Net.potTiers.isEmpty()) return;
+        LocalPlayer player = minecraft.player;
+        if (level == null || player == null || Net.pots.isEmpty()) return;
+        boolean wrench = player.getMainHandItem().is(PotEvents.WRENCHES)
+                || player.getOffhandItem().is(PotEvents.WRENCHES);
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         PoseStack pose = event.getPoseStack();
-        for (Map.Entry<BlockPos, Integer> entry : Net.potTiers.entrySet()) {
+        for (Map.Entry<BlockPos, Net.Seen> entry : Net.pots.entrySet()) {
             BlockPos pos = entry.getKey();
             if (camera.distanceToSqr(Vec3.atCenterOf(pos)) > RANGE * RANGE) continue;
-            if (!Pot.isPot(level.getBlockEntity(pos))) continue;
+            BlockEntity be = level.getBlockEntity(pos);
+            Pot pot = be == null ? null : Pot.of(be);
+            if (pot == null) continue;
+            Net.Seen seen = entry.getValue();
+            int light = LevelRenderer.getLightColor(level, pos);
             pose.pushPose();
             pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-            new Painter(buffers.getBuffer(TYPE), pose, COLOURS[entry.getValue()],
-                    LevelRenderer.getLightColor(level, pos)).pot();
+            if (seen.tier() > 0) {
+                new Painter(buffers.getBuffer(TYPE), pose, COLOURS[seen.tier()], light).pot();
+            }
+            plants(pot, seen, pose, buffers, light, event.getPartialTick());
+            if (wrench && seen.sides().length == 6) {
+                // Full brightness, so the colours read the same at night.
+                for (Direction side : Direction.values()) {
+                    int colour = SideMode.of(seen.sides()[side.get3DDataValue()]).colour & 0xFFFFFF;
+                    new Painter(buffers.getBuffer(TYPE), pose, colour, LightTexture.FULL_BRIGHT).mark(side);
+                }
+            }
             pose.popPose();
         }
-        buffers.endBatch(TYPE);
+        buffers.endBatch();
+    }
+
+    /** The extra pairs, each a small plant on its own patch in a corner of the pot. */
+    private static void plants(Pot pot, Net.Seen seen, PoseStack pose, MultiBufferSource buffers,
+                               int light, float partialTick) {
+        // Standing on the pot's own soil, or on the floor of an empty pot.
+        float ground = pot.hasSoil() ? 0.4f : 0.07f;
+        for (int pair = 0; pair < seen.plants().size() && pair < CORNERS.length; pair++) {
+            Net.Plant plant = seen.plants().get(pair);
+            if (plant.soil().isEmpty() && plant.seed().isEmpty()) continue;
+            pose.pushPose();
+            pose.translate(CORNERS[pair][0], ground, CORNERS[pair][1]);
+            pot.drawPlant(plant.soil(), plant.seed(), plant.progress() / 10f, pose, buffers, light, partialTick);
+            pose.popPose();
+        }
     }
 
     /** Paints the pot's trim one model pixel at a time. */
@@ -87,6 +135,39 @@ public class PotTrim {
             }
             sides(2, 1);
             sides(13, 1);
+        }
+
+        /**
+         * The mark for one side while a wrench is held: a square in the middle of a wall, the four
+         * corners of the rim for the top and a line along the foot of every wall for the bottom.
+         */
+        void mark(Direction side) {
+            if (side == Direction.UP) {
+                for (int x : new int[] {2, 13}) {
+                    for (int z : new int[] {2, 13}) {
+                        flat(x, 8.1f, z);
+                    }
+                }
+                return;
+            }
+            if (side == Direction.DOWN) {
+                for (int i = 5; i < 11; i++) sides(i, 0);
+                return;
+            }
+            for (int i = 6; i < 10; i++) {
+                for (int y = 2; y < 6; y++) {
+                    switch (side) {
+                        case NORTH -> alongX(i, y, 2 - LIFT, 1);
+                        case SOUTH -> alongX(i, y, 14 + LIFT, 1);
+                        case WEST -> alongZ(i, y, 2 - LIFT, 1);
+                        default -> alongZ(i, y, 14 + LIFT, 1);
+                    }
+                }
+            }
+        }
+
+        private void flat(float x, float y, float z) {
+            quad(1, x, y, z, x, y, z + 1, x + 1, y, z + 1, x + 1, y, z);
         }
 
         /** The same pixel on all four outer walls. */

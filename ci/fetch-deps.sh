@@ -29,7 +29,12 @@ get sophisticatedcore c312d77a9f9e204ef30168e51a7f86c734f4a32b \
 get sophisticatedstorage 12e9de3121a0366f7686b21984ccefeb7ff3ed68 \
   "$modrinth/sophisticated-storage/1.18.2-0.9.8.915/sophisticated-storage-1.18.2-0.9.8.915.jar"
 
-url=$(curl -fsSG -A "$UA" https://api.modrinth.com/v2/project/bookshelf-lib/version \
-  --data-urlencode 'loaders=["forge"]' --data-urlencode 'game_versions=["1.18.2"]' \
-  | jq -r '.[0].files[0].url')
-curl -fsSL -A "$UA" "$url" -o libs/bookshelf-1.jar
+latest() { # name project
+  url=$(curl -fsSG -A "$UA" "https://api.modrinth.com/v2/project/$2/version" \
+    --data-urlencode 'loaders=["forge"]' --data-urlencode 'game_versions=["1.18.2"]' \
+    | jq -r '.[0].files[0].url')
+  curl -fsSL -A "$UA" "$url" -o "libs/$1-1.jar"
+  echo "$1: $url"
+}
+latest bookshelf bookshelf-lib
+latest jade jade

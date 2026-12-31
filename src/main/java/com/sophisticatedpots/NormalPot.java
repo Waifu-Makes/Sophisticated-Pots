@@ -101,6 +101,49 @@ record NormalPot(BlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public boolean hasSoil() {
+        return pot.getSoil() != null;
+    }
+
+    @Override
+    public int progress() {
+        if (pot.getSoil() == null || pot.getCrop() == null || !pot.areGrowthConditionsMet()) return -1;
+        int needed = pot.getInventory().getRequiredGrowthTime();
+        return needed <= 0 ? -1 : Math.max(0, Math.min(100, pot.getGrowthTime() * 100 / needed));
+    }
+
+    @Override
+    public void drawPlant(ItemStack soilStack, ItemStack seed, float progress, com.mojang.blaze3d.vertex.PoseStack pose,
+                          net.minecraft.client.renderer.MultiBufferSource buffers, int light, float partialTick) {
+        Level level = pot.getLevel();
+        BlockPos pos = pot.getBlockPos();
+        var soil = BotanyPotHelper.findSoil(level, pos, pot, soilStack);
+        var crop = BotanyPotHelper.findCrop(level, pos, pot, seed);
+        int overlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        if (soil != null) {
+            pose.pushPose();
+            pose.scale(0.22f, 0.04f, 0.22f);
+            pose.translate(-0.5, 0, -0.5);
+            net.darkhax.botanypots.data.displaystate.render.DisplayStateRenderer.renderState(
+                    soil.getDisplayState(level, pos, pot), pose, level, pos, buffers, light, overlay, partialTick);
+            pose.popPose();
+        }
+        if (soil != null && crop != null && BotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) {
+            float size = 0.22f * (0.4f + 0.6f * progress);
+            pose.pushPose();
+            pose.translate(0, 0.04, 0);
+            pose.scale(size, size, size);
+            pose.translate(-0.5, 0, -0.5);
+            for (var state : crop.getDisplayState(level, pos, pot)) {
+                net.darkhax.botanypots.data.displaystate.render.DisplayStateRenderer.renderState(
+                        state, pose, level, pos, buffers, light, overlay, partialTick);
+                pose.translate(0, 1, 0);
+            }
+            pose.popPose();
+        }
+    }
+
+    @Override
     public List<ItemStack> drops(Random random, ItemStack seed) {
         var crop = BotanyPotHelper.findCrop(pot.getLevel(), pot.getBlockPos(), pot, seed);
         List<ItemStack> result = new ArrayList<>();

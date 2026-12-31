@@ -119,6 +119,10 @@ print("=== mixins applied")
 for line in open("server/logs/debug.log", errors="replace"):
     if re.search(r"(ContainerCapabilityMixin|PotExportMixin|sophisticatedpots\.mixins)", line):
         print(line.rstrip()[:220])
+print("=== Jade plugin")
+for line in open("server/logs/debug.log", errors="replace"):
+    if re.search(r"PotJadePlugin|(?i:jade.*(error|exception|fail))", line):
+        print(line.rstrip()[:220])
 print("=== warnings mentioning the mods")
 print("\n".join(l for l in log if re.search(r"(?i)(sophisticatedpots|mixin).*(error|exception|fail)", l)) or "none")
 if failed:
