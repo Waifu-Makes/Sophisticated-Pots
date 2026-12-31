@@ -23,7 +23,7 @@ print("Pipez jar:", built)
 shutil.copy(max(built, key=os.path.getsize), "server/mods/pipez.jar")
 open("server/eula.txt", "w").write("eula=true\n")
 open("server/server.properties", "w").write("level-type=flat\nonline-mode=false\nspawn-protection=0\n")
-open("server/user_jvm_args.txt", "w").write("-Xmx2G\n-Dsophisticatedpots.debug=true\n")
+open("server/user_jvm_args.txt", "w").write("-Xmx2G\n")
 
 server = subprocess.Popen(["bash", "run.sh", "nogui"], cwd="server", stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -103,31 +103,24 @@ def read(x, y, z):
                        r"|cookingInventory: \{.*?\]\}", data)
     return "; ".join(f for f in found if "Items: []" not in f) or "empty"
 
+# Normal pots never push or pull, whatever their upgrades; every other line has to deliver.
+STAYS = {"upgraded normal pot to smelting pot"}
+failed = []
 for number, name in enumerate(LINES):
     z = number * 3 + 1
     source, target = read(1, 11, z), read(3, 10, z)
-    print(f"=== {name}\n    source: {source}\n    target: {target}")
+    arrived = '"minecraft:coal"' in target
+    if arrived == (name in STAYS):
+        failed.append(name)
+    print(f"=== {name}: {'coal arrived' if arrived else 'no coal'}\n    source: {source}\n    target: {target}")
 send("stop")
 server.wait(120)
-print("=== who answers getCapability")
-import zipfile
-for jar in glob.glob("libs/bookshelf*.jar") + glob.glob("libs/botanypots*.jar"):
-    for name in zipfile.ZipFile(jar).namelist():
-        if not name.endswith(".class"):
-            continue
-        out = subprocess.run(["javap", "-p", "-c", "-cp", jar, name[:-6]], capture_output=True, text=True).stdout
-        if "getCapability" in out or "Mixin" in name:
-            print(jar, name)
-            for l in out.splitlines():
-                if re.search(r"class |getCapability\(|createUnSidedHandler|new ", l) and "Mixin" not in name:
-                    print("     ", l.strip()[:200])
-print("=== trace")
-for line in open("server/logs/latest.log", errors="replace"):
-    if "SPPIPE" in line or "Exception" in line:
-        print(line.rstrip()[-220:])
 print("=== mixins applied")
 for line in open("server/logs/debug.log", errors="replace"):
     if re.search(r"(ContainerCapabilityMixin|PotExportMixin|sophisticatedpots\.mixins)", line):
         print(line.rstrip()[:220])
 print("=== warnings mentioning the mods")
 print("\n".join(l for l in log if re.search(r"(?i)(sophisticatedpots|mixin).*(error|exception|fail)", l)) or "none")
+if failed:
+    sys.exit("Wrong result for: " + ", ".join(failed))
+print("All pipe lines behaved")
