@@ -23,7 +23,7 @@ print("Pipez jar:", built)
 shutil.copy(max(built, key=os.path.getsize), "server/mods/pipez.jar")
 open("server/eula.txt", "w").write("eula=true\n")
 open("server/server.properties", "w").write("level-type=flat\nonline-mode=false\nspawn-protection=0\n")
-open("server/user_jvm_args.txt", "w").write("-Xmx2G\n")
+open("server/user_jvm_args.txt", "w").write("-Xmx2G\n-Dsophisticatedpots.debug=true\n")
 
 server = subprocess.Popen(["bash", "run.sh", "nogui"], cwd="server", stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -109,6 +109,10 @@ for number, name in enumerate(LINES):
     print(f"=== {name}\n    source: {source}\n    target: {target}")
 send("stop")
 server.wait(120)
+print("=== trace")
+for line in open("server/logs/latest.log", errors="replace"):
+    if "SPPIPE" in line or "Exception" in line:
+        print(line.rstrip()[-220:])
 print("=== mixins applied")
 for line in open("server/logs/debug.log", errors="replace"):
     if re.search(r"(ContainerCapabilityMixin|PotExportMixin|sophisticatedpots\.mixins)", line):

@@ -24,10 +24,23 @@ import java.util.Set;
 public final class PotSides {
     private PotSides() {}
 
+    /** TEMPORARY: what pipes ask and what they are told, once each. */
+    private static final Set<String> SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static void trace(String line) {
+        if (Boolean.getBoolean("sophisticatedpots.debug") && SEEN.add(line)) {
+            org.apache.logging.log4j.LogManager.getLogger("sppipe").info("SPPIPE " + line);
+        }
+    }
+
     /** The handler to offer on this side, or null to leave the pot as Botany made it. */
     @Nullable
     public static LazyOptional<?> handler(BlockEntity be, @Nullable Direction side) {
         if (!SophisticatedPots.active() || !Pot.isPot(be)) return null;
+        PotData seen = be.getCapability(SophisticatedPots.DATA).orElse(null);
+        trace("handler " + be.getBlockPos().toShortString() + " " + side + " data=" + (seen != null)
+                + " upgrades=" + (seen != null && seen.hasUpgrades()) + " hopper=" + Pot.of(be).isHopper()
+                + " client=" + (be.getLevel() != null && be.getLevel().isClientSide));
         PotData data = be.getCapability(SophisticatedPots.DATA).orElse(null);
         // Normal pots never gain automation, whatever their upgrades.
         if (data == null || !data.hasUpgrades() || !Pot.of(be).isHopper()) return null;
@@ -141,13 +154,17 @@ public final class PotSides {
         @Nonnull
         @Override
         public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
+            trace("insert " + be.getBlockPos().toShortString() + " " + side + " " + mode() + " " + stack
+                    + " slot=" + slot + " sim=" + simulate);
             if (stack.isEmpty() || slot != 0) return stack;
-            return switch (mode()) {
+            ItemStack result = switch (mode()) {
                 case INPUT -> input(stack, simulate);
                 case FUEL -> fuel(stack, simulate);
                 case NONE -> passive(stack, simulate);
                 case OUTPUT -> stack;
             };
+            trace("inserted " + be.getBlockPos().toShortString() + " left=" + result);
+            return result;
         }
 
         /**
@@ -246,6 +263,12 @@ public final class PotSides {
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             ItemStack held = getStackInSlot(slot);
+            if (slot == 0) {
+                trace("extract " + be.getBlockPos().toShortString() + " " + side + " " + mode() + " held=" + held
+                        + " raw=" + (mode() == SideMode.OUTPUT
+                        ? storage().getInventoryForInputOutput().getStackInSlot(0) : null)
+                        + " slots=" + getSlots());
+            }
             if (held.isEmpty() || amount <= 0) return ItemStack.EMPTY;
             return storage().getInventoryForInputOutput()
                     .extractItem(slot, Math.min(amount, held.getMaxStackSize()), simulate);
