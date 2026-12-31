@@ -1,5 +1,7 @@
 package com.sophisticatedpots;
 
+import net.minecraft.tags.TagKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.TextComponent;
@@ -41,6 +43,9 @@ import java.util.Random;
 import java.util.Set;
 
 public class PotEvents {
+    /** The pot wrench and other mods' wrenches. */
+    private static final TagKey<Item> WRENCHES =
+            ItemTags.create(new ResourceLocation(SophisticatedPots.ID, "wrenches"));
     private static final int FIRST_OUTPUT = 2;
     private static final int OUTPUT_END = 14;
     private final Random random = new Random();
@@ -94,7 +99,7 @@ public class PotEvents {
                 storage.getUpgradeHandler().getWrappersThatImplement(ITickableUpgrade.class)
                         .forEach(upgrade -> upgrade.tick(null, level, pos));
                 if (level.getGameTime() % 10 == 0) {
-                    takeFuelFromHoppers(level, pos, pot, data, storage);
+                    takeFuelFromHoppers(level, pos, pot, storage);
                     growExtraPlants(pot, data, storage, 10);
                 }
                 // The upgraded storage replaces the pot's own output slots, so empty those into it.
@@ -170,12 +175,12 @@ public class PotEvents {
     }
 
     /** A vanilla hopper pointing into the pot fills the furnace upgrades' fuel slots. */
-    private void takeFuelFromHoppers(Level level, BlockPos pos, Pot pot, PotData data, PotStorage storage) {
+    private void takeFuelFromHoppers(Level level, BlockPos pos, Pot pot, PotStorage storage) {
+        // Hopper pots answer a hopper themselves, side by side; see PotSides.
+        if (pot.isHopper()) return;
         UpgradeHandler upgrades = storage.getUpgradeHandler();
         for (Direction side : Direction.values()) {
             if (side == Direction.DOWN) continue;
-            // A hopper pot's Input and Output sides have their own jobs.
-            if (pot.isHopper() && data.side(side) != SideMode.NONE && data.side(side) != SideMode.FUEL) continue;
             if (!(level.getBlockEntity(pos.relative(side)) instanceof HopperBlockEntity hopper)) continue;
             BlockState state = hopper.getBlockState();
             if (state.getValue(HopperBlock.FACING) != side.getOpposite() || !state.getValue(HopperBlock.ENABLED)) {
@@ -322,7 +327,7 @@ public class PotEvents {
             return;
         }
 
-        if (held.getItem() instanceof PotWrenchItem) {
+        if (held.is(WRENCHES)) {
             if (!pot.isHopper()) {
                 message(player, "Only hopper pots have sides to set");
             } else if (!data.hasUpgrades()) {

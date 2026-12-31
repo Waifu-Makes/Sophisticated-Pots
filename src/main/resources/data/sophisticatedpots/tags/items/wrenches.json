@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "sophisticatedpots:pot_wrench",
+      "required": false
+    },
+    {
+      "id": "#forge:tools/wrench",
+      "required": false
+    },
+    {
+      "id": "#forge:wrenches",
+      "required": false
+    },
+    {
+      "id": "#forge:wrench",
+      "required": false
+    },
+    {
+      "id": "pipez:wrench",
+      "required": false
+    },
+    {
+      "id": "mekanism:configurator",
+      "required": false
+    },
+    {
+      "id": "create:wrench",
+      "required": false
+    },
+    {
+      "id": "thermal:wrench",
+      "required": false
+    },
+    {
+      "id": "immersiveengineering:hammer",
+      "required": false
+    },
+    {
+      "id": "enderio:yeta_wrench",
+      "required": false
+    }
+  ]
+}

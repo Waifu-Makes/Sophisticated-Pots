@@ -115,7 +115,7 @@ public final class PotSides {
         @Override
         public int getSlots() {
             return switch (mode()) {
-                case NONE -> 0;
+                case NONE -> data.hasUpgrades() && !be.isRemoved() && side != null ? 1 : 0;
                 case INPUT, FUEL -> 1;
                 case OUTPUT -> storage().getInventoryForInputOutput().getSlots();
             };
@@ -145,12 +145,32 @@ public final class PotSides {
             return switch (mode()) {
                 case INPUT -> input(stack, simulate);
                 case FUEL -> fuel(stack, simulate);
-                default -> stack;
+                case NONE -> passive(stack, simulate);
+                case OUTPUT -> stack;
             };
+        }
+
+        /**
+         * A side with no mode still takes what a pipe or hopper brings: soil and seeds into empty
+         * slots, then fuel, then things to cook. The pot itself never pulls or pushes through it.
+         */
+        private ItemStack passive(ItemStack stack, boolean simulate) {
+            if (be.isRemoved() || !data.hasUpgrades()) return stack;
+            ItemStack rest = plant(stack, simulate);
+            if (rest.getCount() < stack.getCount()) return rest;
+            rest = fuel(stack, simulate);
+            if (rest.getCount() < stack.getCount()) return rest;
+            return ingredient(stack, simulate);
         }
 
         /** An empty soil or seed slot first, otherwise something a furnace upgrade will cook. */
         private ItemStack input(ItemStack stack, boolean simulate) {
+            ItemStack rest = plant(stack, simulate);
+            return rest.getCount() < stack.getCount() ? rest : ingredient(stack, simulate);
+        }
+
+        /** Puts one into an empty soil or seed slot, if it is soil or seed. */
+        private ItemStack plant(ItemStack stack, boolean simulate) {
             Pot pot = Pot.of(be);
             boolean soil = pot.isSoil(stack);
             if (soil || pot.isSeed(stack)) {
@@ -169,6 +189,10 @@ public final class PotSides {
                     return shrunk(stack);
                 }
             }
+            return stack;
+        }
+
+        private ItemStack ingredient(ItemStack stack, boolean simulate) {
             PotStorage storage = storage();
             if (!cooked(storage, stack)) return stack;
             // Never more than one stack of an ingredient, so a full chest cannot clog the pot.
@@ -234,7 +258,7 @@ public final class PotSides {
 
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            return mode() == SideMode.INPUT || mode() == SideMode.FUEL;
+            return mode() != SideMode.OUTPUT;
         }
     }
 }

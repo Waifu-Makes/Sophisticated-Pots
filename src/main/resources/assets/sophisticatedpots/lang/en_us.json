@@ -38,5 +38,5 @@
   "item.sophisticatedpots.netherite_pot_upgrade.tooltip": "Botany pots with the diamond upgrade. Slots: %s. Upgrade slots: %s. Extra plants: %s.",
   "itemGroup.sophisticatedpots": "Sophisticated Pots",
   "item.sophisticatedpots.pot_wrench": "Pot Wrench",
-  "item.sophisticatedpots.pot_wrench.tooltip": "Right-click a side of an upgraded hopper pot to change what it does. Sneak to go back."
+  "item.sophisticatedpots.pot_wrench.tooltip": "Right-click a side of an upgraded hopper pot to change what it does. Sneak to go back. Other mods' wrenches work too."
 }

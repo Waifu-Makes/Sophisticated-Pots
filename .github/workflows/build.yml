@@ -14,6 +14,10 @@ jobs:
           gradle-version: '7.6.4'
       - run: bash ci/fetch-deps.sh
       - run: gradle build --stacktrace
+      - name: Show the jar's manifest and mixins
+        run: |
+          unzip -p build/libs/*.jar META-INF/MANIFEST.MF
+          unzip -Z1 build/libs/*.jar | grep -i mixin
       - name: List external calls in the built jar
         run: javap -c -p -cp build/libs/*.jar $(unzip -Z1 build/libs/*.jar '*.class' | sed 's/\.class$//') | grep -oE '// (Interface)?(Method|Field) (net|com/ultramega)/.*' | sort -u
       - uses: actions/upload-artifact@v4

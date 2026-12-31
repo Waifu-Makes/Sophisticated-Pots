@@ -55,12 +55,13 @@ it is too tall for the GUI scale. Breaking the pot drops the tier upgrades and e
 ## Sides, wrench and pipes
 
 Upgraded hopper pots have a setting for each side. Change it on the side tab of the gear page, or
-right-click that side with the Pot Wrench (sneak to go back). Craft the wrench with two copper ingots
-on top and two iron ingots below the gap.
+right-click that side with a wrench (sneak to go back): the Pot Wrench, Pipez, Mekanism, Create and
+other tagged wrenches all work (item tag `sophisticatedpots:wrenches`). Craft the Pot Wrench with a
+flower pot in the middle, two iron ingots in the top corners and one below.
 
 | Side | What it does |
 |---|---|
-| None | Nothing by itself. A vanilla hopper pointing in still feeds furnace fuel. |
+| Passive | The pot does nothing by itself; pipes and hoppers can put in soil, seeds, fuel and things to cook. |
 | Input | Takes soil and seeds into empty plant slots, and items a furnace upgrade will cook (at most one stack of each). |
 | Fuel | Takes fuel for the furnace upgrades. |
 | Output | Gives out the stored items. |

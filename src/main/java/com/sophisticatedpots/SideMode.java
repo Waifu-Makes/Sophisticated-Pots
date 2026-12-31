@@ -2,7 +2,7 @@ package com.sophisticatedpots;
 
 /** What one side of a hopper pot does with items. */
 enum SideMode {
-    NONE("None", 0xFF6F6F6F),
+    NONE("Passive", 0xFF6F6F6F),
     INPUT("Input", 0xFF3B7BD9),
     FUEL("Fuel", 0xFFD9822B),
     OUTPUT("Output", 0xFF3FA34D);
