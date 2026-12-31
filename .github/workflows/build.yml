@@ -25,7 +25,13 @@ jobs:
         with:
           name: sophisticatedpots-jar
           path: build/libs/*.jar
+      - uses: actions/cache@v4
+        id: pipez
+        with:
+          path: /tmp/pipez-src/build/libs
+          key: pipez-1.18.2-1.1.5
       - name: Build Pipez for the test
+        if: steps.pipez.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 -b outdated/1.18.2 https://github.com/henkelmax/pipez.git /tmp/pipez-src
           cd /tmp/pipez-src && touch settings.gradle && chmod +x gradlew && ./gradlew build --no-daemon -q

@@ -80,13 +80,13 @@ for number, (name, (block, data)) in enumerate(SOURCES.items()):
     # Source above the first pipe, the pipes running sideways into the smelting pot's west side.
     send(f"setblock 1 11 {z} {block}{{{data}}}")
     send(f"setblock 3 10 {z} {HOPPER}{{{SMELTER}}}")
-    send(f"setblock 1 10 {z} pipez:item_pipe[up=true,east=true]"
+    send(f"setblock 1 10 {z} pipez:item_pipe[up=true,east=true,has_data=true]"
          "{ExtractingSides:[0b,1b,0b,0b,0b,0b],DisconnectedSides:[0b,0b,0b,0b,0b,0b]}")
     send(f"setblock 2 10 {z} pipez:item_pipe[west=true,east=true]")
 time.sleep(30)
 for number, name in enumerate(SOURCES):
     z = number * 3 + 1
-    for label, x, y in (("source", 1, 11), ("smelter", 3, 10)):
+    for label, x, y in (("source", 1, 11), ("pipe", 1, 10), ("smelter", 3, 10)):
         send(f"data get block {x} {y} {z}")
         line = wait_for(rf"{x}, {y}, {z} has the following block data", 30)
         print(f"\n=== {name}: {label}\n{line.split('block data: ', 1)[-1]}")
