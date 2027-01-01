@@ -44,8 +44,6 @@
   "jei.sophisticatedpots.wrench": "Right-click a side of a hopper pot that has an upgrade to change what that side does. Sneak to go back a step. While you hold a wrench, every such pot shows its side colours. Wrenches from other mods work too.",
   "jei.sophisticatedpots.sides": "Sides of an upgraded hopper pot. Grey, Passive: takes what pipes and hoppers bring, never pushes or pulls. Blue, Input: pulls soil, seeds and things to cook. Orange, Fuel: pulls fuel. Green, Output: pushes the harvest out. The bottom starts as Output. Change sides with a wrench or in the pot's Sides tab. Normal pots never move items.",
   "jade.sophisticatedpots.tier": "Tier: %s",
-  "jade.sophisticatedpots.growing": "%s: %s%%",
-  "jade.sophisticatedpots.stalled": "%s: not growing",
   "jade.sophisticatedpots.tier.copper": "Copper",
   "jade.sophisticatedpots.tier.iron": "Iron",
   "jade.sophisticatedpots.tier.gold": "Gold",

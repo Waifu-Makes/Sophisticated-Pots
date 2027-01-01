@@ -292,6 +292,7 @@ public class PotEvents {
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (player.level.getGameTime() % 5 == 0) sendProgress(player);
         if (!Menus.isPotMenu(player.containerMenu)) {
             shown.remove(player.getUUID());
             return;
@@ -309,6 +310,29 @@ public class PotEvents {
         if (!state.equals(shown.put(player.getUUID(), state))) {
             Net.send(player, state);
         }
+    }
+
+    /** The growth figures under the planting slots of the pot the player has open. */
+    private void sendProgress(ServerPlayer player) {
+        BlockEntity be = null;
+        if (player.containerMenu instanceof PotMenu menu) {
+            be = menu.getBlockPosition().map(player.level::getBlockEntity).orElse(null);
+        } else if (Menus.isPotMenu(player.containerMenu)) {
+            be = Menus.pot(player.containerMenu);
+        }
+        Pot pot = be == null ? null : Pot.of(be);
+        if (pot == null) return;
+        PotData data = be.getCapability(SophisticatedPots.DATA).orElse(null);
+        if (data == null) return;
+        byte[] percent = new byte[1 + PotTier.extraPairs(data.tier)];
+        percent[0] = (byte) pot.progress();
+        for (int pair = 0; pair < percent.length - 1; pair++) {
+            ItemStack soil = data.plants.getItem(pair * 2);
+            ItemStack seed = data.plants.getItem(pair * 2 + 1);
+            int needed = soil.isEmpty() || seed.isEmpty() ? -1 : pot.growthTicks(soil, seed);
+            percent[pair + 1] = (byte) (needed <= 0 ? -1 : Math.min(100, data.growth[pair] * 100L / needed));
+        }
+        Net.send(player, new Net.Progress(player.containerMenu.containerId, percent));
     }
 
     @SubscribeEvent

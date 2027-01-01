@@ -28,7 +28,7 @@ interface Pot {
     boolean hasSoil();
     /** How far the pot's own plant has grown, 0 to 100, or -1 if nothing is growing. */
     int progress();
-    /** Client only: a small patch of soil with the plant on it, centred on the current position. */
+    /** Client only: a patch of soil with the plant on it, centred on the current position. */
     void drawPlant(ItemStack soil, ItemStack seed, float progress, com.mojang.blaze3d.vertex.PoseStack pose,
                    net.minecraft.client.renderer.MultiBufferSource buffers, int light, float partialTick);
     /** One harvest of a seed growing beside the pot's own. */

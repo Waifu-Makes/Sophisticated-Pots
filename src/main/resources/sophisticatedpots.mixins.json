@@ -8,6 +8,10 @@
     "BotanyPotExportMixin",
     "TieredPotExportMixin"
   ],
+  "client": [
+    "BotanyPotRendererMixin",
+    "TieredPotRendererMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

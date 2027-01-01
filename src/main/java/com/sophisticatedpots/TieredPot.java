@@ -133,14 +133,14 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
         int overlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
         if (soil != null) {
             pose.pushPose();
-            pose.scale(0.22f, 0.04f, 0.22f);
+            pose.scale(0.3f, 0.04f, 0.3f);
             pose.translate(-0.5, 0, -0.5);
             com.ultramega.botanypotstiers.data.displaystate.render.DisplayStateRenderer.renderState(
                     soil.getDisplayState(level, pos, pot), pose, level, pos, buffers, light, overlay, partialTick);
             pose.popPose();
         }
         if (soil != null && crop != null && TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) {
-            float size = 0.22f * (0.4f + 0.6f * progress);
+            float size = 0.28f * (0.4f + 0.6f * progress);
             pose.pushPose();
             pose.translate(0, 0.04, 0);
             pose.scale(size, size, size);

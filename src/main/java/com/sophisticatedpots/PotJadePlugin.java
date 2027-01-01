@@ -12,19 +12,16 @@ import mcp.mobius.waila.api.WailaPlugin;
 import mcp.mobius.waila.api.config.IPluginConfig;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.fml.ModList;
 
-/** Only loaded by Jade: the tier, the side looked at and how far each plant has grown. */
+/** Only loaded by Jade: the tier and the side looked at. */
 @WailaPlugin
 public class PotJadePlugin implements IWailaPlugin, IComponentProvider, IServerDataProvider<BlockEntity> {
     private static final String KEY = SophisticatedPots.ID;
@@ -66,24 +63,7 @@ public class PotJadePlugin implements IWailaPlugin, IComponentProvider, IServerD
         CompoundTag own = new CompoundTag();
         own.putInt("tier", data.tier);
         if (pot.isHopper() && data.hasUpgrades()) own.putByteArray("sides", data.sides.clone());
-        ListTag plants = new ListTag();
-        add(plants, pot.container().getItem(1), pot.progress());
-        for (int pair = 0; pair < PotTier.extraPairs(data.tier); pair++) {
-            ItemStack soil = data.plants.getItem(pair * 2);
-            ItemStack seed = data.plants.getItem(pair * 2 + 1);
-            int needed = soil.isEmpty() || seed.isEmpty() ? -1 : pot.growthTicks(soil, seed);
-            add(plants, seed, needed <= 0 ? -1 : (int) Math.min(100, data.growth[pair] * 100L / needed));
-        }
-        own.put("plants", plants);
         tag.put(KEY, own);
-    }
-
-    private static void add(ListTag plants, ItemStack seed, int progress) {
-        if (seed.isEmpty()) return;
-        CompoundTag plant = new CompoundTag();
-        plant.put("seed", seed.save(new CompoundTag()));
-        plant.putInt("progress", progress);
-        plants.add(plant);
     }
 
     @Override
@@ -101,14 +81,6 @@ public class PotJadePlugin implements IWailaPlugin, IComponentProvider, IServerD
             Component label = new TextComponent(mode.label)
                     .withStyle(style -> style.withColor(mode.colour & 0xFFFFFF));
             tooltip.add(new TranslatableComponent("jade." + KEY + ".side." + side.getName(), label));
-        }
-        for (Tag entry : own.getList("plants", Tag.TAG_COMPOUND)) {
-            CompoundTag plant = (CompoundTag) entry;
-            Component name = ItemStack.of(plant.getCompound("seed")).getHoverName();
-            int progress = plant.getInt("progress");
-            tooltip.add(progress < 0
-                    ? new TranslatableComponent("jade." + KEY + ".stalled", name)
-                    : new TranslatableComponent("jade." + KEY + ".growing", name, progress));
         }
     }
 }

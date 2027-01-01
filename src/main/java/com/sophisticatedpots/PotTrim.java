@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +28,7 @@ import java.util.Map;
 
 /**
  * Client only: what is drawn over an upgraded pot. The tier colour on the rim and the bottom corners
- * like a barrel's, the tier pots' extra plants, and the side colours while a wrench is held.
+ * like a barrel's, the plants of a pot with extra pairs, and the side colours while a wrench is held.
  * One shape serves every colour, material and kind of botany pot.
  */
 public class PotTrim {
@@ -36,8 +37,8 @@ public class PotTrim {
     /** Copper, iron, gold, diamond, netherite. */
     private static final int[] COLOURS = {0, 0xD87C56, 0xD6D6D6, 0xF4C22A, 0x46E0CE, 0x4A434B};
     private static final double RANGE = 64;
-    /** Where the extra plants stand, as parts of the block. */
-    private static final float[][] CORNERS = {{0.31f, 0.31f}, {0.69f, 0.69f}, {0.69f, 0.31f}};
+    /** Where the plants stand, as parts of the block: the pot's own first, then the extra pairs. */
+    private static final float[][] PLACES = {{0.34f, 0.34f}, {0.66f, 0.66f}, {0.66f, 0.34f}, {0.34f, 0.66f}};
     /** How far the trim stands off the pot, so the two do not flicker. */
     private static final float LIFT = 0.03f; // in pixels
 
@@ -78,7 +79,7 @@ public class PotTrim {
             if (seen.tier() > 0) {
                 new Painter(buffers.getBuffer(TYPE), pose, COLOURS[seen.tier()], light).pot();
             }
-            plants(pot, seen, pose, buffers, light, event.getPartialTick());
+            plants(pot, pos, seen, pose, buffers, light, event.getPartialTick());
             if (wrench && seen.sides().length == 6) {
                 // Full brightness, so the colours read the same at night.
                 for (Direction side : Direction.values()) {
@@ -91,17 +92,39 @@ public class PotTrim {
         buffers.endBatch();
     }
 
-    /** The extra pairs, each a small plant on its own patch in a corner of the pot. */
-    private static void plants(Pot pot, Net.Seen seen, PoseStack pose, MultiBufferSource buffers,
+    /**
+     * True when this pot has extra plants to show. Botany's one large plant is then left out (see the
+     * renderer mixins) so that all of them can be drawn the same size.
+     */
+    public static boolean drawsAllPlants(BlockPos pos) {
+        Net.Seen seen = Net.pots.get(pos);
+        return seen != null && seen.plants().stream().anyMatch(plant -> !plant.seed().isEmpty());
+    }
+
+    /** The pot's own plant and the extra ones, two by two. */
+    private static void plants(Pot pot, BlockPos pos, Net.Seen seen, PoseStack pose, MultiBufferSource buffers,
                                int light, float partialTick) {
+        if (!drawsAllPlants(pos)) return;
         // Standing on the pot's own soil, or on the floor of an empty pot.
         float ground = pot.hasSoil() ? 0.4f : 0.07f;
-        for (int pair = 0; pair < seen.plants().size() && pair < CORNERS.length; pair++) {
-            Net.Plant plant = seen.plants().get(pair);
-            if (plant.soil().isEmpty() && plant.seed().isEmpty()) continue;
+        for (int pair = 0; pair <= seen.plants().size() && pair < PLACES.length; pair++) {
+            ItemStack soil;
+            ItemStack seed;
+            float progress;
+            if (pair == 0) {
+                soil = pot.container().getItem(0);
+                seed = pot.container().getItem(1);
+                progress = Math.max(0, pot.progress()) / 100f;
+            } else {
+                Net.Plant plant = seen.plants().get(pair - 1);
+                soil = plant.soil();
+                seed = plant.seed();
+                progress = plant.progress() / 10f;
+            }
+            if (soil.isEmpty() && seed.isEmpty()) continue;
             pose.pushPose();
-            pose.translate(CORNERS[pair][0], ground, CORNERS[pair][1]);
-            pot.drawPlant(plant.soil(), plant.seed(), plant.progress() / 10f, pose, buffers, light, partialTick);
+            pose.translate(PLACES[pair][0], ground, PLACES[pair][1]);
+            pot.drawPlant(soil, seed, progress, pose, buffers, light, partialTick);
             pose.popPose();
         }
     }

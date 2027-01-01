@@ -1,10 +1,13 @@
 package com.sophisticatedpots;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraftforge.client.event.ContainerScreenEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -80,6 +83,28 @@ public class PotPanel {
             GuiComponent.fill(pose, left + 1, top + 1, left + 17, top + 17, 0xFF8B8B8B);
             drawDashes(pose, left + 2, top + 2);
         }
+    }
+
+    /** Writes a pair's growth, small and centred, under its slots. */
+    static void drawProgress(PoseStack pose, int menu, int pair, int centre, int top) {
+        if (menu != Net.progressMenu || pair >= Net.progress.length || Net.progress[pair] < 0) return;
+        Font font = Minecraft.getInstance().font;
+        String text = Net.progress[pair] + "%";
+        pose.pushPose();
+        pose.translate(centre, top, 0);
+        pose.scale(0.7f, 0.7f, 1);
+        font.draw(pose, text, -font.width(text) / 2f, 0, 0x404040);
+        pose.popPose();
+    }
+
+    /** Botany Pots' own window, under the soil and seed. An upgraded pot's window does its own. */
+    @SubscribeEvent
+    public void foreground(ContainerScreenEvent.DrawForeground event) {
+        AbstractContainerScreen<?> screen = event.getContainerScreen();
+        if (!Menus.isPotMenu(screen.getMenu())) return;
+        Slot soil = screen.getMenu().getSlot(0);
+        Slot seed = screen.getMenu().getSlot(1);
+        drawProgress(event.getPoseStack(), screen.getMenu().containerId, 0, soil.x + 8, Math.max(soil.y, seed.y) + 18);
     }
 
     // Both press and release are consumed, or the game treats them as dropping the held item.

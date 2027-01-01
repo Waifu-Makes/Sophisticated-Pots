@@ -127,7 +127,7 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
         return getUpgradeHeight() + 4;
     }
 
-    private static final int PANEL_HEIGHT = 2 * 18 + 8;
+    private static final int PANEL_HEIGHT = 2 * 18 + 8 + 8; // the last 8 for the growth figures
 
     Optional<Rect2i> getPlantPanelRectangle() {
         if (getMenu().tier() == 0) return Optional.empty();
@@ -153,6 +153,19 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
         // The botany window texture already has its slots.
         if (tier == 0) return;
         GuiHelper.renderSlotsBackground(pose, x + 7 + gridOffset(tier), y + 17, PotTier.columns(tier), PotTier.rows(tier));
+    }
+
+    @Override
+    protected void renderLabels(PoseStack pose, int mouseX, int mouseY) {
+        super.renderLabels(pose, mouseX, mouseY);
+        int menu = getMenu().containerId;
+        if (getMenu().tier() == 0) {
+            PotPanel.drawProgress(pose, menu, 0, INPUT_X + 8, SOIL_Y + 18);
+            return;
+        }
+        for (int pair = 0; pair < pairs(); pair++) {
+            PotPanel.drawProgress(pose, menu, pair, panelX() + 5 + pair * 18 + 8, panelTop() + 42);
+        }
     }
 
     @Override

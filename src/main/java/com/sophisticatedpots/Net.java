@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 /** Sends the open pot's storage to the screen, and screen clicks back to the server. */
 final class Net {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SophisticatedPots.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -48,6 +48,13 @@ final class Net {
     record Plant(ItemStack soil, ItemStack seed, int progress) {}
 
     record State(int menu, CompoundTag data) {}
+
+    /** How far each pair in the open window has grown, 0 to 100; -1 for a pair that is not growing. */
+    record Progress(int menu, byte[] percent) {}
+
+    /** Last progress received on the client. */
+    static int progressMenu = -1;
+    static byte[] progress = new byte[0];
 
     record Settings(int menu, CompoundTag data) {}
 
@@ -84,6 +91,23 @@ final class Net {
                 },
                 buf -> new Look(buf.readBlockPos(), buf.readNbt()),
                 Net::onLook, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(4, Progress.class,
+                (msg, buf) -> {
+                    buf.writeVarInt(msg.menu());
+                    buf.writeByteArray(msg.percent());
+                },
+                buf -> new Progress(buf.readVarInt(), buf.readByteArray(1 + PotTier.MAX_EXTRA_PAIRS)),
+                (msg, context) -> {
+                    context.get().enqueueWork(() -> {
+                        progressMenu = msg.menu();
+                        progress = msg.percent();
+                    });
+                    context.get().setPacketHandled(true);
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    static void send(ServerPlayer player, Progress progress) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), progress);
     }
 
     static void send(ServerPlayer player, Look look) {
