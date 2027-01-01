@@ -25,6 +25,18 @@ open("server/eula.txt", "w").write("eula=true\n")
 open("server/server.properties", "w").write("level-type=flat\nonline-mode=false\nspawn-protection=0\n")
 open("server/user_jvm_args.txt", "w").write("-Xmx2G\n")
 
+# A mineral crop shaped like Botany Pots Ore Planting's, but quick to grow.
+pack = "server/world/datapacks/minerals"
+os.makedirs(pack + "/data/potstest/recipes", exist_ok=True)
+json.dump({"pack": {"pack_format": 9, "description": "test minerals"}}, open(pack + "/pack.mcmeta", "w"))
+json.dump({"type": "botanypots:soil", "input": {"item": "minecraft:iron_block"},
+           "display": {"block": "minecraft:iron_block"}, "categories": ["potstest_iron"], "growthModifier": 1},
+          open(pack + "/data/potstest/recipes/soil.json", "w"))
+json.dump({"type": "botanypots:crop", "seed": {"item": "minecraft:iron_ingot"}, "categories": ["potstest_iron"],
+           "growthTicks": 200, "display": {"block": "minecraft:iron_ore"},
+           "drops": [{"chance": 1.0, "output": {"item": "minecraft:raw_iron"}, "minRolls": 1, "maxRolls": 2}]},
+          open(pack + "/data/potstest/recipes/crop.json", "w"))
+
 server = subprocess.Popen(["bash", "run.sh", "nogui"], cwd="server", stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 lines = queue.Queue()
@@ -94,7 +106,23 @@ for number, (source, target) in enumerate(LINES.values()):
     send(f"setblock 2 10 {z} pipez:item_pipe[west=true,east=true]")
     send(f"setblock 1 10 {z} pipez:item_pipe[up=true,east=true,has_data=true]"
          "{ExtractingSides:[0b,1b,0b,0b,0b,0b],DisconnectedSides:[0b,0b,0b,0b,0b,0b]}")
+# Iron growing in botany pots: without anything, and with each of our tier upgrades.
+PLANTED = 'Inventory:{Items:[{Slot:0b,id:"minecraft:iron_block",Count:1b},{Slot:1b,id:"minecraft:iron_ingot",Count:1b}]}'
+GROWING = {}
+for row, block in enumerate((NORMAL, HOPPER)):
+    for tier in range(6):
+        x, z = 1 + tier * 2, 31 + row * 3
+        GROWING[f"{block.split(':')[1]} tier {tier}"] = (x, z)
+        caps = f',ForgeCaps:{{"sophisticatedpots:data":{{tier:{tier}}}}}' if tier else ""
+        send(f"setblock {x} 10 {z} {block}{{{PLANTED}{caps}}}")
 time.sleep(30)
+print("=== minerals")
+for name, (x, z) in GROWING.items():
+    send(f"data get block {x} 10 {z}")
+    data = wait_for(rf"{x}, 10, {z} has the following block data", 30).split("block data: ", 1)[-1]
+    grown = re.search(r"GrowthTime: (-?\d+)", data)
+    print(f"{name}: raw iron {'harvested' if 'minecraft:raw_iron' in data else 'not harvested'}, "
+          f"growth {grown.group(1) if grown else '?'}\n    {data[:700]}")
 
 def read(x, y, z):
     send(f"data get block {x} {y} {z}")
