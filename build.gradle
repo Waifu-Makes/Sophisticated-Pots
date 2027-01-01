@@ -10,7 +10,7 @@ buildscript {
 apply plugin: 'java'
 apply plugin: 'net.minecraftforge.gradle'
 
-version = '0.14.3'
+version = '0.14.4'
 group = 'com.sophisticatedpots'
 archivesBaseName = 'sophisticatedpots-1.18.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -34,6 +34,7 @@ dependencies {
     }
 }
 jar {
+    from 'LICENSE'
     manifest { attributes 'MixinConfigs': 'sophisticatedpots.mixins.json' }
 }
 jar.finalizedBy 'reobfJar'

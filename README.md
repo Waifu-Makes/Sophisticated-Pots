@@ -81,3 +81,7 @@ follow the same rules. A new pot has Output on the bottom. Normal pots never pus
 sets each tier's columns, rows, upgrade slots and extra plants, the lanes of the furnace upgrades, and
 how often and how much hopper pots transfer. Restart the world after changing it. Items that no longer fit after lowering a value are moved
 to free slots or dropped at the pot.
+
+## License
+
+GPL-3.0-only, see [LICENSE](LICENSE).

@@ -1,10 +1,10 @@
 modLoader="javafml"
 loaderVersion="[40,)"
-license="All Rights Reserved"
+license="GPL-3.0-only"
 
 [[mods]]
 modId="sophisticatedpots"
-version="0.14.3"
+version="0.14.4"
 displayName="Sophisticated Pots"
 authors="Waifu-Makes"
 description="Put Sophisticated upgrades into Botany Pots."
