@@ -28,14 +28,16 @@ public class PotScreen extends StorageScreenBase<PotMenu> {
             new ResourceLocation("textures/gui/recipe_button.png");
 
     PotScreen(PotMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, fit(title));
+        super(menu, inventory, fit(title, menu.tier()));
     }
 
-    static Component fit(Component title) {
+    static Component fit(Component title, int tier) {
+        // A 12 wide window has three more slots of room before the buttons.
+        int limit = tier > 0 && PotTier.width(tier) == 12 ? TITLE_WIDTH + 3 * 18 : TITLE_WIDTH;
         Font font = Minecraft.getInstance().font;
         String text = title.getString();
-        if (font.width(text) <= TITLE_WIDTH) return title;
-        return new TextComponent(font.plainSubstrByWidth(text, TITLE_WIDTH - font.width("...")) + "...");
+        if (font.width(text) <= limit) return title;
+        return new TextComponent(font.plainSubstrByWidth(text, limit - font.width("...")) + "...");
     }
 
     @Override

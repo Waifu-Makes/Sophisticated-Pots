@@ -36,7 +36,7 @@ import java.util.List;
 /** Client only: the same settings page a barrel has, with the pot as the storage. */
 public class PotSettingsScreen extends SettingsScreen {
     PotSettingsScreen(SettingsContainerMenu<?> menu, Inventory inventory, Component title) {
-        super(menu, inventory, PotScreen.fit(title));
+        super(menu, inventory, PotScreen.fit(title, ((PotSettingsMenu) menu).tier()));
     }
 
     private PotSettingsMenu pot() {
