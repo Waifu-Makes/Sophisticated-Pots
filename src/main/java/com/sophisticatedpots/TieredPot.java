@@ -108,7 +108,9 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
         var soil = TieredBotanyPotHelper.findSoil(level, pos, pot, soilStack);
         var crop = TieredBotanyPotHelper.findCrop(level, pos, pot, seed);
         if (soil == null || crop == null || !TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) return -1;
-        return TieredBotanyPotHelper.getRequiredGrowthTicks(level, pos, pot, crop, soil);
+        // The tier's speed, applied the way the pot applies it to its own plant.
+        int ticks = TieredBotanyPotHelper.getRequiredGrowthTicks(level, pos, pot, crop, soil);
+        return ticks < 0 ? -1 : Math.max(1, ticks / pot.tier.getSpeed());
     }
 
     @Override
@@ -124,8 +126,14 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
     }
 
     @Override
+    public float growth(float partialTick) {
+        int needed = pot.getInventory().getRequiredGrowthTime();
+        return needed <= 0 ? 0 : Math.max(0, Math.min(1, (pot.getGrowthTime() + partialTick) / needed));
+    }
+
+    @Override
     public void drawPlant(ItemStack soilStack, ItemStack seed, float progress, com.mojang.blaze3d.vertex.PoseStack pose,
-                          net.minecraft.client.renderer.MultiBufferSource buffers, int light, float partialTick) {
+                          net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
         Level level = pot.getLevel();
         BlockPos pos = pot.getBlockPos();
         var soil = TieredBotanyPotHelper.findSoil(level, pos, pot, soilStack);
@@ -136,7 +144,7 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
             pose.scale(0.3f, 0.04f, 0.3f);
             pose.translate(-0.5, 0, -0.5);
             com.ultramega.botanypotstiers.data.displaystate.render.DisplayStateRenderer.renderState(
-                    soil.getDisplayState(level, pos, pot), pose, level, pos, buffers, light, overlay, partialTick);
+                    soil.getDisplayState(level, pos, pot), pose, level, pos, buffers, light, overlay, progress);
             pose.popPose();
         }
         if (soil != null && crop != null && TieredBotanyPotHelper.canCropGrow(level, pos, pot, soil, crop)) {
@@ -147,7 +155,7 @@ record TieredPot(TieredBlockEntityBotanyPot pot) implements Pot {
             pose.translate(-0.5, 0, -0.5);
             for (var state : crop.getDisplayState(level, pos, pot)) {
                 com.ultramega.botanypotstiers.data.displaystate.render.DisplayStateRenderer.renderState(
-                        state, pose, level, pos, buffers, light, overlay, partialTick);
+                        state, pose, level, pos, buffers, light, overlay, progress);
                 pose.translate(0, 1, 0);
             }
             pose.popPose();

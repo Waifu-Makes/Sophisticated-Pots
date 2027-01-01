@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelLastEvent;
@@ -79,7 +80,7 @@ public class PotTrim {
             if (seen.tier() > 0) {
                 new Painter(buffers.getBuffer(TYPE), pose, COLOURS[seen.tier()], light).pot();
             }
-            plants(pot, pos, seen, pose, buffers, light, event.getPartialTick());
+            plants(level, pot, pos, seen, pose, buffers, light, event.getPartialTick());
             if (wrench && seen.sides().length == 6) {
                 // Full brightness, so the colours read the same at night.
                 for (Direction side : Direction.values()) {
@@ -102,7 +103,7 @@ public class PotTrim {
     }
 
     /** The pot's own plant and the extra ones, two by two. */
-    private static void plants(Pot pot, BlockPos pos, Net.Seen seen, PoseStack pose, MultiBufferSource buffers,
+    private static void plants(Level level, Pot pot, BlockPos pos, Net.Seen seen, PoseStack pose, MultiBufferSource buffers,
                                int light, float partialTick) {
         if (!drawsAllPlants(pos)) return;
         // Standing on the pot's own soil, or on the floor of an empty pot.
@@ -114,17 +115,19 @@ public class PotTrim {
             if (pair == 0) {
                 soil = pot.container().getItem(0);
                 seed = pot.container().getItem(1);
-                progress = Math.max(0, pot.progress()) / 100f;
+                progress = pot.growth(partialTick);
             } else {
                 Net.Plant plant = seen.plants().get(pair - 1);
                 soil = plant.soil();
                 seed = plant.seed();
-                progress = plant.progress() / 10f;
+                // Carried on from the last message; the server adds its ticks every tenth one.
+                float since = Math.max(0, Math.min(10, level.getGameTime() - seen.time() + partialTick));
+                progress = plant.needed() <= 0 ? 0 : Math.min(1, (plant.growth() + since) / plant.needed());
             }
             if (soil.isEmpty() && seed.isEmpty()) continue;
             pose.pushPose();
             pose.translate(PLACES[pair][0], ground, PLACES[pair][1]);
-            pot.drawPlant(soil, seed, progress, pose, buffers, light, partialTick);
+            pot.drawPlant(soil, seed, progress, pose, buffers, light);
             pose.popPose();
         }
     }

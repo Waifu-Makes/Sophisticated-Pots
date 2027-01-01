@@ -439,8 +439,16 @@ public class PotEvents {
             } else {
                 looks.put(be, look);
             }
-            Net.send(level.getChunkAt(be.getBlockPos()), new Net.Look(be.getBlockPos(), look));
+            Net.send(level.getChunkAt(be.getBlockPos()), new Net.Look(be.getBlockPos(), stamped(look, level)));
         });
+    }
+
+    /** With the time of sending, which is left out of the comparison with what was sent before. */
+    private static CompoundTag stamped(CompoundTag look, Level level) {
+        if (look.isEmpty()) return look;
+        CompoundTag sent = look.copy();
+        sent.putLong("time", level.getGameTime());
+        return sent;
     }
 
     /** What a client needs to draw beyond Botany Pots' own picture. Empty for most pots. */
@@ -460,7 +468,8 @@ public class PotEvents {
             CompoundTag plant = new CompoundTag();
             plant.put("soil", soil.save(new CompoundTag()));
             plant.put("seed", seed.save(new CompoundTag()));
-            plant.putInt("progress", needed <= 0 ? 0 : Math.min(10, data.growth[pair] * 10 / needed));
+            plant.putInt("growth", needed <= 0 ? 0 : data.growth[pair]);
+            plant.putInt("needed", needed);
             plants.add(plant);
         }
         look.put("plants", plants);
@@ -474,7 +483,9 @@ public class PotEvents {
             if (be.getLevel() == event.getWorld() && !be.isRemoved()
                     && new ChunkPos(be.getBlockPos()).equals(event.getPos())) {
                 CompoundTag look = look(be, data);
-                if (!look.isEmpty()) Net.send(event.getPlayer(), new Net.Look(be.getBlockPos(), look));
+                if (!look.isEmpty()) {
+                    Net.send(event.getPlayer(), new Net.Look(be.getBlockPos(), stamped(look, be.getLevel())));
+                }
             }
         });
     }

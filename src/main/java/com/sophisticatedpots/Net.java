@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 /** Sends the open pot's storage to the screen, and screen clicks back to the server. */
 final class Net {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SophisticatedPots.ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -42,10 +42,10 @@ final class Net {
     record Look(BlockPos pos, CompoundTag data) {}
 
     /** A Look, unpacked. Sides is empty unless the pot's sides can be set. */
-    record Seen(int tier, byte[] sides, List<Plant> plants) {}
+    record Seen(int tier, byte[] sides, List<Plant> plants, long time) {}
 
-    /** An extra soil and seed pair; progress runs from 0 to 10. */
-    record Plant(ItemStack soil, ItemStack seed, int progress) {}
+    /** An extra soil and seed pair, with its growth in ticks when the message was sent. */
+    record Plant(ItemStack soil, ItemStack seed, int growth, int needed) {}
 
     record State(int menu, CompoundTag data) {}
 
@@ -131,10 +131,10 @@ final class Net {
             for (Tag entry : data.getList("plants", Tag.TAG_COMPOUND)) {
                 CompoundTag plant = (CompoundTag) entry;
                 plants.add(new Plant(ItemStack.of(plant.getCompound("soil")),
-                        ItemStack.of(plant.getCompound("seed")), plant.getInt("progress")));
+                        ItemStack.of(plant.getCompound("seed")), plant.getInt("growth"), plant.getInt("needed")));
             }
             pots.put(msg.pos(), new Seen(tier >= 0 && tier <= PotTier.MAX ? tier : 0,
-                    data.getByteArray("sides"), plants));
+                    data.getByteArray("sides"), plants, data.getLong("time")));
         });
         context.get().setPacketHandled(true);
     }
